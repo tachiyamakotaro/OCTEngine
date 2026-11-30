@@ -3,14 +3,28 @@
  * @brief メニューのカーソル操作（十字キーと左スティックのどちらでも。スティックは倒した瞬間だけ）
  * @details メニューを開いている間、毎フレーム Update() を1回呼んでから IsUp() などを見る。
  *          メニューを開いたときは Reset() を呼ぶ（開いた瞬間にスティックを倒していても、勝手にカーソルが動かないように）。
+ *          長押しでくり返し動かしたいときは、GetHeldHorizontal()（今押している左右）を input::HoldRepeater（Source/Input）に渡す。
  */
 #pragma once
+#include <optional>
 
 
 namespace app
 {
 	namespace ui
 	{
+		/**
+		 * @brief メニューのカーソルを動かす向き
+		 */
+		enum class MenuDirection
+		{
+			Up,
+			Down,
+			Left,
+			Right,
+		};
+
+
 		/**
 		 * @brief メニューのカーソル操作
 		 */
@@ -30,10 +44,11 @@ namespace app
 			bool IsDecide() const;
 			/** 戻る（B） */
 			bool IsCancel() const;
-			/** 前のページ（LB） */
-			bool IsPrevPage() const;
-			/** 次のページ（RB） */
-			bool IsNextPage() const;
+			/**
+			 * @brief 今押したままの左右（十字キーか左スティック。押した瞬間だけでなく、押している間ずっと）
+			 * @return 左か右（どちらも押していなければ std::nullopt。両方なら左）
+			 */
+			std::optional<MenuDirection> GetHeldHorizontal() const;
 
 
 		private:

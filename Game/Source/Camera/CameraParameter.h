@@ -66,7 +66,7 @@ namespace app
 			float viewAngleDeg = 60.0f;
 			/** 近平面までの距離 */
 			float nearClip = 10.0f;
-			/** 遠平面までの距離（奥の鏡に映った世界まで入るように、カメラの距離より十分大きくする） */
+			/** 遠平面までの距離 */
 			float farClip = 20000.0f;
 		};
 	}

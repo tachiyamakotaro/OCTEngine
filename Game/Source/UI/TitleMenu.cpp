@@ -232,10 +232,11 @@ namespace app
 				return DecideStartStage(m_continueStage.value_or(stage::FIRST_STAGE_INDEX), Result::ContinueGame);
 
 			case StartStageMenu::Result::StageSelect:
-				// START の中は小さくなって消え、ステージセレクトが大きくなって出てくる
+				// START の中はすぐ消して、ステージセレクトだけが大きくなって出てくる
+				// （前のウィンドウが後ろで縮んでいくのが見えると、動きが多くてうるさいため）
 				// 最初は続きのステージ（なければ最初のステージ）を選んでおく
 				m_page = Page::StageSelect;
-				m_startStageMenu.Close();
+				m_startStageMenu.Hide();
 				m_stageSelect.Open(m_continueStage.value_or(stage::FIRST_STAGE_INDEX));
 				return Result::None;
 
@@ -259,9 +260,9 @@ namespace app
 				return DecideStartStage(m_stageSelect.GetSelectedStage(), Result::StartGame);
 
 			case StageSelectMenu::Result::Cancel:
-				// START の中に戻る（ステージセレクトは小さくなって消え、START の中が STAGE SELECT を選んだまま出てくる）
+				// START の中に戻る（ステージセレクトはすぐ消して、START の中だけが STAGE SELECT を選んだまま出てくる）
 				m_page = Page::StartStage;
-				m_stageSelect.Close();
+				m_stageSelect.Hide();
 				m_startStageMenu.Reopen();
 				return Result::None;
 

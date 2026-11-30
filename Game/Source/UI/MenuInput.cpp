@@ -56,7 +56,20 @@ namespace app
 		bool MenuInput::IsRight() const { return g_pad[0]->IsTrigger(enButtonRight) || m_stickRightTrigger; }
 		bool MenuInput::IsDecide() const { return g_pad[0]->IsTrigger(enButtonA); }
 		bool MenuInput::IsCancel() const { return g_pad[0]->IsTrigger(enButtonB); }
-		bool MenuInput::IsPrevPage() const { return g_pad[0]->IsTrigger(enButtonLB1); }
-		bool MenuInput::IsNextPage() const { return g_pad[0]->IsTrigger(enButtonRB1); }
+
+
+		std::optional<MenuDirection> MenuInput::GetHeldHorizontal() const
+		{
+			// スティックは「倒した」とみなしてから「戻した」とみなすまでの間（Update で見ている）
+			if (g_pad[0]->IsPress(enButtonLeft) || m_isStickLeft)
+			{
+				return MenuDirection::Left;
+			}
+			if (g_pad[0]->IsPress(enButtonRight) || m_isStickRight)
+			{
+				return MenuDirection::Right;
+			}
+			return std::nullopt;
+		}
 	}
 }

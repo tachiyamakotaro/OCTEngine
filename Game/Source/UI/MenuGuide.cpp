@@ -4,6 +4,7 @@
  */
 #include "stdafx.h"
 #include "MenuGuide.h"
+#include "Source/UI/Animation/UIAnimationPreset.h"
 
 
 namespace app
@@ -43,6 +44,8 @@ namespace app
 
 		MenuGuide::MenuGuide()
 			: m_hasOk(true)
+			, m_okPress(ui_animation_preset::GuideButtonPress())
+			, m_backPress(ui_animation_preset::GuideButtonPress())
 			, m_shape()
 			, m_buttonAX(0.0f)
 			, m_labelOkX(0.0f)
@@ -74,15 +77,44 @@ namespace app
 		}
 
 
+		void MenuGuide::PressOk()
+		{
+			m_okPress.Play();
+		}
+
+
+		void MenuGuide::PressBack()
+		{
+			m_backPress.Play();
+		}
+
+
+		void MenuGuide::Update()
+		{
+			m_okPress.Update();
+			m_backPress.Update();
+		}
+
+
+		void MenuGuide::ResetPress()
+		{
+			m_okPress.Finish();
+			m_backPress.Finish();
+		}
+
+
 		void MenuGuide::Place(const UIGroupTransform& group)
 		{
-			// 案内のウィンドウの真ん中を中心に、拡大縮小する
-			const UIGroupTransform local = group.WithPivot(m_shape.center);
+			// 濃さだけ使う（拡大縮小はしない。画面を行き来するたびに、案内のウィンドウが動いて見えないように）
+			// 渡す側は UIPopupAnimation::MakeFadeOutOnlyTransform を使う（開くときは、はじめから濃い）
+			UIGroupTransform local = group.WithPivot(m_shape.center);
+			local.scale = 1.0f;
 			const float y = m_shape.center.y;
 			m_window.Place(local);
-			m_buttonA.Place(m_buttonAX, y, 1.0f, menu_color::White, 0.0f, local);
+			// ボタンの絵は、押したときだけポンと大きくなる（文字はそのまま）
+			m_buttonA.Place(m_buttonAX, y, m_okPress.GetValue(), menu_color::White, 0.0f, local);
 			m_labelOk.Place(m_labelOkX, y, 1.0f, menu_color::White, 0.0f, local);
-			m_buttonB.Place(m_buttonBX, y, 1.0f, menu_color::White, 0.0f, local);
+			m_buttonB.Place(m_buttonBX, y, m_backPress.GetValue(), menu_color::White, 0.0f, local);
 			m_labelBack.Place(m_labelBackX, y, 1.0f, menu_color::White, 0.0f, local);
 		}
 

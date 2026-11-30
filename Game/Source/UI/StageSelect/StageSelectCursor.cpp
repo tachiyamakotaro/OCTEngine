@@ -23,6 +23,18 @@ namespace app
 		}
 
 
+		bool StageSelectCursor::MoveWithinEnds(const int step)
+		{
+			const int next = m_selected + step;
+			if (next < 0 || next >= m_stageCount)
+			{
+				return false;
+			}
+			m_selected = next;
+			return true;
+		}
+
+
 		bool StageSelectCursor::Move(const int step)
 		{
 			// 端の次は反対の端（回り込む）
@@ -33,13 +45,6 @@ namespace app
 			}
 			m_selected = next;
 			return true;
-		}
-
-
-		bool StageSelectCursor::Jump(const int direction)
-		{
-			// 札の列が輪になっているので、端を越えたら反対側へ回り込む（左右の Move と同じ）
-			return Move(direction >= 0 ? JUMP_STAGE_COUNT : -JUMP_STAGE_COUNT);
 		}
 	}
 }

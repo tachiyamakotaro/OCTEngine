@@ -112,6 +112,7 @@ namespace app
 			m_index = static_cast<int>(m_canContinue ? Item::Continue : Item::NewGame);
 			m_timer = 0.0f;
 			m_popup.Open();
+			m_guide.ResetPress();
 			UpdateVisual();
 		}
 
@@ -119,6 +120,8 @@ namespace app
 		void StartStageMenu::Reopen()
 		{
 			m_popup.Open();
+			// ステージセレクトで B を押して戻ってくるので、案内の Ⓑ はポンとした続きから始める
+			m_guide.PressBack();
 			UpdateVisual();
 		}
 
@@ -129,9 +132,17 @@ namespace app
 		}
 
 
+		void StartStageMenu::Hide()
+		{
+			m_popup.Hide();
+		}
+
+
 		void StartStageMenu::Animate()
 		{
 			m_popup.Update();
+			// 案内の Ⓐ / Ⓑ のポンも進める（閉じている途中も）
+			m_guide.Update();
 			if (m_popup.IsVisible())
 			{
 				UpdateVisual();
@@ -156,6 +167,8 @@ namespace app
 			if (input.IsDecide())
 			{
 				SoundManager::Get().PlaySE(enSoundKind_ButtonEnter);
+				// 押したことが分かるように、案内の Ⓐ をポンとさせる
+				m_guide.PressOk();
 				switch (static_cast<Item>(m_index))
 				{
 				case Item::Continue:
@@ -170,6 +183,7 @@ namespace app
 			if (input.IsCancel())
 			{
 				SoundManager::Get().PlaySE(enSoundKind_ButtonBack);
+				m_guide.PressBack();
 				return Result::Cancel;
 			}
 			UpdateVisual();
@@ -260,8 +274,9 @@ namespace app
 
 			// 選んでいる項目の左にひし形の印
 			m_cursor.Place(left - CURSOR_GAP, GetRowY(m_index), 1.0f, menu_color::Selected, 45.0f, group);
-			// 案内は、案内のウィンドウの真ん中を中心に拡大縮小する
-			m_guide.Place(group);
+			// 案内は拡大縮小しない。開くときははじめから出ていて、閉じるときだけ薄くなる
+			// （START の中 ⇔ ステージセレクトを行き来しても、同じ場所の案内が動いたりちらついたりしないように）
+			m_guide.Place(m_popup.MakeFadeOutOnlyTransform(WINDOW_SHAPE.center));
 		}
 
 

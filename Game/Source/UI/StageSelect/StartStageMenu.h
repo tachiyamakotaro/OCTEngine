@@ -74,6 +74,8 @@ namespace app
 			void Open(const std::optional<int>& continueStage);
 			/** 選んでいる項目はそのままで、もう一度開く（ステージセレクトから B で戻ってきたとき） */
 			void Reopen();
+			/** すぐに消す（アニメーションしない。ほかのウィンドウへ移るとき、後ろで縮んでいくのが見えないように） */
+			void Hide();
 			/** 閉じる（ウィンドウが小さくなって消える） */
 			void Close();
 			/**

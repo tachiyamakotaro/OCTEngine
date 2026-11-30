@@ -4,8 +4,10 @@
  * @details 展示会や作品の提出で、好きなステージをすぐに見せられるようにするための画面。
  *          タイトルの START → どこから遊ぶか（StartStageMenu）の「STAGE SELECT」から開く。
  *          操作
- *              左右 … ステージを1つずつ選ぶ（最後のステージの次は最初のステージ。逆も）
- *              LB / RB（キーボードは B / 7）… 5つずつ飛ぶ（端を越えたら反対側へ回り込む）。押すと LB / RB の絵がポンと大きくなって戻る
+ *              左右（十字キー・左スティック）… ステージを1つずつ選ぶ（最後のステージの次は最初のステージ。逆も）
+ *                  押したままにすると、少し待ってからくり返し動き、だんだん速くなる（HoldRepeater）
+ *                  押したまま流れているときは STAGE 1 と FINAL で止まる。一度はなして倒し直すと、反対側へ回り込んで、また流れる
+ *                  ひし形の列の両わきに十字キーの左・右の絵を出し、動くたびに動いた向きの絵がポンと大きくなって戻る
  *              A … そのステージから遊ぶ（Update が Decide を返す）
  *              B … 閉じる（Update が Cancel を返す）
  *          ページはない。全部の札を1列に並べ、選んでいる札が真ん中に来るように列全体が横にすべって動く。
@@ -14,7 +16,7 @@
  *          札の下に、ステージの数だけひし形を並べ、今どこを選んでいるかを出す（今のステージは黄色で大きい）。
  *          StageCatalog の表にステージを足す・減らすだけで、札とひし形が増える・減る（ここは直さなくてよい）。
  *          選んでいるステージの計算は StageSelectCursor、札の置き方は StageCarousel、1ステージぶんの見た目は StageCard。
- *          見た目：見出しの帯のあるウィンドウ（MenuWindow）に、見出し・札・ひし形・LB / RB を入れる。文字には暗い縁を付ける。
+ *          見た目：見出しの帯のあるウィンドウ（MenuWindow）に、見出し・札・ひし形・十字キーの左右を入れる。文字には暗い縁を付ける。
  *          右下の操作の案内（Ⓐ OK　Ⓑ BACK）も小さなウィンドウ（MenuGuide）。
  *          ウィンドウは中身（札・ひし形など）ごと拡大縮小で出し入れする（UIPopupAnimation）。Open で大きくなって出て、Close で小さくなって消える。
  *          閉じている途中も描くので、呼んだ側は毎フレーム Animate と Render を呼ぶ（見えていないときは何もしない）。
@@ -26,7 +28,10 @@
 #include "Source/UI/StageSelect/StageCard.h"
 #include "Source/UI/StageSelect/StageCarousel.h"
 #include "Source/UI/StageSelect/StageSelectCursor.h"
+#include "Source/Input/HoldRepeater.h"
+#include "Source/UI/Animation/UIAnimation.h"
 #include "Source/UI/Animation/UIPopupAnimation.h"
+#include "Source/UI/MenuInput.h"
 #include "Source/UI/UISprite.h"
 #include <memory>
 #include <vector>
@@ -36,9 +41,6 @@ namespace app
 {
 	namespace ui
 	{
-		class MenuInput;
-
-
 		/**
 		 * @brief ステージセレクト画面
 		 */
@@ -67,6 +69,8 @@ namespace app
 			 * @param initialStage 最初に選んでおくステージ（StageCatalog の表の番号。タイトルからは、続きのステージ（なければ最初のステージ））
 			 */
 			void Open(int initialStage);
+			/** すぐに消す（アニメーションしない。ほかのウィンドウへ移るとき、後ろで縮んでいくのが見えないように） */
+			void Hide();
 			/** 閉じる（ウィンドウが中身ごと小さくなって消える） */
 			void Close();
 			/**
@@ -92,10 +96,8 @@ namespace app
 			void PlaceCards(const UIGroupTransform& group);
 			/** ひし形を並べる（全体をウィンドウの真ん中に。今のステージは黄色で大きい） */
 			void PlaceStageMarks(const UIGroupTransform& group);
-			/** LB / RB を置く（押したあとしばらくは、ポンと大きくなって戻る） */
-			void PlaceJumpButtons(const UIGroupTransform& group);
-			/** LB / RB を押してからの時間から、LB / RB の絵の拡大率を決める */
-			static float GetButtonPopScale(float timeSincePressed);
+			/** 十字キーの左・右の絵を置く（ひし形の列の両わき。動いた直後は、動いた向きの絵がポンと大きくなって戻る） */
+			void PlaceDirectionIcons(const UIGroupTransform& group);
 
 
 		private:
@@ -107,9 +109,11 @@ namespace app
 			float m_timer;
 			/** ウィンドウの出し入れ（拡大縮小） */
 			UIPopupAnimation m_popup;
-			/** LB / RB を押してからの時間（秒。押した絵をポンと大きくする） */
-			float m_timeSinceLB;
-			float m_timeSinceRB;
+			/** 左右の長押し（押した瞬間に1つ、押したままならくり返し、だんだん速く） */
+			input::HoldRepeater<MenuDirection> m_moveRepeater;
+			/** 左・右へ動いたときの十字キーの絵のポン（拡大率。動き方は ui_animation_preset::ButtonPress） */
+			UIFloatAnimation m_leftPress;
+			UIFloatAnimation m_rightPress;
 
 			// ---- 画像 ----
 			/** ウィンドウ（見出しの帯つき） */
@@ -123,9 +127,9 @@ namespace app
 			std::vector<std::unique_ptr<StageCard>> m_cards;
 			/** 今どこを選んでいるかのひし形（ステージの数だけ） */
 			std::vector<std::unique_ptr<UISprite>> m_stageMarks;
-			/** 5つずつ飛ぶ案内（LB / RB。ひし形の両わき） */
-			UISprite m_buttonLB;
-			UISprite m_buttonRB;
+			/** 十字キーの左・右の絵（ひし形の列の両わき） */
+			UISprite m_dpadLeft;
+			UISprite m_dpadRight;
 			/** 操作の案内（Ⓐ OK　Ⓑ BACK） */
 			MenuGuide m_guide;
 		};

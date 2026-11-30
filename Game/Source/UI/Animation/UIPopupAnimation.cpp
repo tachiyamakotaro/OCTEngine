@@ -4,47 +4,17 @@
  */
 #include "stdafx.h"
 #include "Source/UI/Animation/UIPopupAnimation.h"
-#include "Source/Core/Math/MathUtil.h"
+#include "Source/UI/Animation/UIAnimationPreset.h"
 
 
 namespace app
 {
 	namespace ui
 	{
-		namespace
-		{
-			/** 開く・閉じるのにかかる時間（秒） */
-			constexpr float OPEN_TIME = 0.22f;
-			constexpr float CLOSE_TIME = 0.14f;
-			/** 開き始めの拡大率（ここから少し行きすぎて 1 になる） */
-			constexpr float OPEN_START_SCALE = 0.8f;
-			/** 閉じ終わりの拡大率 */
-			constexpr float CLOSE_END_SCALE = 0.85f;
-			/** 開くとき、濃さが 1 になるまでの割合（大きさより早く濃くする） */
-			constexpr float OPEN_FADE_RATE = 0.6f;
-			/** 行きすぎる強さ（EaseOutBack。1.70158 で約 10% 行きすぎる） */
-			constexpr float OVERSHOOT = 1.70158f;
-
-			/** 最初は速く、少し行きすぎてから 1 に戻る */
-			float EaseOutBack(const float t)
-			{
-				const float u = t - 1.0f;
-				return 1.0f + (OVERSHOOT + 1.0f) * u * u * u + OVERSHOOT * u * u;
-			}
-
-			/** 最初はゆっくり、だんだん速く */
-			float EaseIn(const float t)
-			{
-				return t * t;
-			}
-		}
-
-
 		UIPopupAnimation::UIPopupAnimation()
 			: m_state(State::Closed)
-			, m_rate(0.0f)
-			, m_closeFromScale(1.0f)
-			, m_closeFromAlpha(1.0f)
+			, m_scale(ui_animation_preset::WindowOpenScale())
+			, m_alpha(ui_animation_preset::WindowOpenAlpha())
 		{}
 
 
@@ -54,8 +24,22 @@ namespace app
 			{
 				return;
 			}
-			// 閉じている途中なら、閉じた分だけ進んだ所から開く（急に小さくならないように）
-			m_rate = m_state == State::Closing ? 1.0f - m_rate : 0.0f;
+			// 閉じている途中なら、今の大きさ・濃さから開く（閉じているなら、開き始めの大きさ・濃さから）
+			const bool isClosing = m_state == State::Closing;
+			const float scale = m_scale.GetValue();
+			const float alpha = m_alpha.GetValue();
+			m_scale.SetParam(ui_animation_preset::WindowOpenScale());
+			m_alpha.SetParam(ui_animation_preset::WindowOpenAlpha());
+			if (isClosing)
+			{
+				m_scale.PlayFrom(scale);
+				m_alpha.PlayFrom(alpha);
+			}
+			else
+			{
+				m_scale.Play();
+				m_alpha.Play();
+			}
 			m_state = State::Opening;
 		}
 
@@ -67,39 +51,38 @@ namespace app
 				return;
 			}
 			// 今の大きさ・濃さから小さくする
-			m_closeFromScale = GetScale();
-			m_closeFromAlpha = GetAlpha();
-			m_rate = 0.0f;
+			const float scale = m_scale.GetValue();
+			const float alpha = m_alpha.GetValue();
+			m_scale.SetParam(ui_animation_preset::WindowCloseScale());
+			m_alpha.SetParam(ui_animation_preset::WindowCloseAlpha());
+			m_scale.PlayFrom(scale);
+			m_alpha.PlayFrom(alpha);
 			m_state = State::Closing;
 		}
 
 
 		void UIPopupAnimation::Hide()
 		{
+			m_scale.Finish();
+			m_alpha.Finish();
 			m_state = State::Closed;
-			m_rate = 0.0f;
 		}
 
 
 		void UIPopupAnimation::Update()
 		{
-			const float deltaTime = g_gameTime->GetFrameDeltaTime();
-			if (m_state == State::Opening)
+			if (m_state != State::Opening && m_state != State::Closing)
 			{
-				m_rate = math::Min(m_rate + deltaTime / OPEN_TIME, 1.0f);
-				if (m_rate >= 1.0f)
-				{
-					m_state = State::Opened;
-				}
+				return;
 			}
-			else if (m_state == State::Closing)
+			m_scale.Update();
+			m_alpha.Update();
+			// 大きさも濃さも動き終わったら、開ききった・閉じきった
+			if (m_scale.IsPlaying() || m_alpha.IsPlaying())
 			{
-				m_rate = math::Min(m_rate + deltaTime / CLOSE_TIME, 1.0f);
-				if (m_rate >= 1.0f)
-				{
-					Hide();
-				}
+				return;
 			}
+			m_state = m_state == State::Opening ? State::Opened : State::Closed;
 		}
 
 
@@ -107,43 +90,32 @@ namespace app
 		{
 			UIGroupTransform group;
 			group.pivot = pivot;
-			group.scale = GetScale();
-			group.alpha = GetAlpha();
+			group.scale = m_scale.GetValue();
+			// 閉じているときは見えない（濃さ 0）
+			group.alpha = m_state == State::Closed ? 0.0f : m_alpha.GetValue();
 			return group;
 		}
 
 
-		float UIPopupAnimation::GetScale() const
+		UIGroupTransform UIPopupAnimation::MakeFadeOutOnlyTransform(const Vector2& pivot) const
 		{
+			UIGroupTransform group;
+			group.pivot = pivot;
+			group.scale = 1.0f;
 			switch (m_state)
 			{
-			case State::Opening:
-				return math::Lerp(OPEN_START_SCALE, 1.0f, EaseOutBack(m_rate));
 			case State::Closing:
-				return math::Lerp(m_closeFromScale, CLOSE_END_SCALE, EaseIn(m_rate));
-			case State::Opened:
-				return 1.0f;
+				group.alpha = m_alpha.GetValue();
+				break;
 			case State::Closed:
+				group.alpha = 0.0f;
+				break;
 			default:
-				return OPEN_START_SCALE;
+				// 開いている途中・開いている：はじめから濃い
+				group.alpha = 1.0f;
+				break;
 			}
-		}
-
-
-		float UIPopupAnimation::GetAlpha() const
-		{
-			switch (m_state)
-			{
-			case State::Opening:
-				return math::SmoothStep(m_rate / OPEN_FADE_RATE);
-			case State::Closing:
-				return m_closeFromAlpha * (1.0f - m_rate);
-			case State::Opened:
-				return 1.0f;
-			case State::Closed:
-			default:
-				return 0.0f;
-			}
+			return group;
 		}
 	}
 }

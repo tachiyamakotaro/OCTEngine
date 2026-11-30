@@ -7,6 +7,7 @@
 #include "Source/Core/Math/MathUtil.h"
 #include "Source/Sound/SoundManager.h"
 #include "Source/Stage/StageCatalog.h"
+#include "Source/UI/Animation/UIAnimationPreset.h"
 #include "Source/UI/MenuInput.h"
 #include <cmath>
 
@@ -20,11 +21,10 @@ namespace
 	constexpr float TITLE_PIXEL_H = 316.0f;
 	/** 今どこを選んでいるかの印（白い四角。45 度回してひし形にする） */
 	const char* const MARK_PATH = "Assets/sprite/title/block.dds";
-	/** LB / RB の絵（192 x 112） */
-	const char* const BUTTON_LB_PATH = "Assets/sprite/prompt/button_lb.dds";
-	const char* const BUTTON_RB_PATH = "Assets/sprite/prompt/button_rb.dds";
-	constexpr float BUTTON_LR_PIXEL_W = 192.0f;
-	constexpr float BUTTON_LR_PIXEL_H = 112.0f;
+	/** 十字キーの左・右の絵（128 x 128。Tools/prompt_image/make_dpad_sprites.py で作った） */
+	const char* const DPAD_LEFT_PATH = "Assets/sprite/prompt/dpad_left.dds";
+	const char* const DPAD_RIGHT_PATH = "Assets/sprite/prompt/dpad_right.dds";
+	constexpr float DPAD_PIXEL_SIZE = 128.0f;
 
 	// ---- 配置（画面の真ん中が原点、上が +Y。画面は 1920x1080） ----
 	/**
@@ -41,9 +41,9 @@ namespace
 	constexpr float STAGE_MARK_SPACING = 34.0f;
 	constexpr float STAGE_MARK_SIZE = 14.0f;
 	constexpr float STAGE_MARK_SIZE_CURRENT = 24.0f;
-	/** LB / RB の絵（ひし形の列の両わき） */
-	constexpr float BUTTON_LR_HEIGHT = 50.0f;
-	constexpr float BUTTON_LR_GAP = 60.0f;
+	/** 十字キーの絵（ひし形の列の両わき。前の LB / RB と同じ所） */
+	constexpr float DPAD_SIZE = 60.0f;
+	constexpr float DPAD_GAP = 50.0f;
 
 	// ---- 見た目 ----
 	/** 選んでいる札が脈打つ大きさ・速さ（1秒に何回） */
@@ -51,11 +51,22 @@ namespace
 	constexpr float PULSE_SPEED = 0.8f;
 	/** 今ではないひし形の色 */
 	const Vector4 STAGE_MARK_COLOR_OTHER(0.45f, 0.45f, 0.50f, 1.0f);
-	/** LB / RB を押したときに、絵をどれだけ大きくするかと、元に戻るまでの時間（秒） */
-	constexpr float BUTTON_POP_SCALE = 0.35f;
-	constexpr float BUTTON_POP_TIME = 0.25f;
-	/** LB / RB を押してからの時間の初めの値（押していない = 戻りきっている） */
-	constexpr float BUTTON_POP_IDLE = BUTTON_POP_TIME;
+
+
+	// ---- 長押し ----
+	/**
+	 * 左右を押したままにしたときの速さ
+	 * 押した瞬間に1つ → 0.4 秒後から 0.22 秒ごと → 1.5 秒かけて 0.06 秒ごとまで速くなる
+	 */
+	app::input::HoldRepeatSetting MakeMoveRepeatSetting()
+	{
+		app::input::HoldRepeatSetting setting;
+		setting.firstDelay = 0.4f;
+		setting.startInterval = 0.22f;
+		setting.minInterval = 0.06f;
+		setting.accelerateTime = 1.5f;
+		return setting;
+	}
 }
 
 
@@ -67,8 +78,9 @@ namespace app
 			: m_cursor(stage::STAGE_COUNT)
 			, m_carousel(Vector2(WINDOW_SHAPE.center.x, CARD_Y), stage::STAGE_COUNT)
 			, m_timer(0.0f)
-			, m_timeSinceLB(BUTTON_POP_IDLE)
-			, m_timeSinceRB(BUTTON_POP_IDLE)
+			, m_moveRepeater(MakeMoveRepeatSetting())
+			, m_leftPress(ui_animation_preset::ButtonPress())
+			, m_rightPress(ui_animation_preset::ButtonPress())
 		{}
 
 
@@ -101,8 +113,8 @@ namespace app
 				m_stageMarks.push_back(std::move(mark));
 			}
 
-			m_buttonLB.Init(BUTTON_LB_PATH, BUTTON_LR_PIXEL_W, BUTTON_LR_PIXEL_H, BUTTON_LR_HEIGHT);
-			m_buttonRB.Init(BUTTON_RB_PATH, BUTTON_LR_PIXEL_W, BUTTON_LR_PIXEL_H, BUTTON_LR_HEIGHT);
+			m_dpadLeft.Init(DPAD_LEFT_PATH, DPAD_PIXEL_SIZE, DPAD_PIXEL_SIZE, DPAD_SIZE);
+			m_dpadRight.Init(DPAD_RIGHT_PATH, DPAD_PIXEL_SIZE, DPAD_PIXEL_SIZE, DPAD_SIZE);
 			m_guide.Init(MenuGuideButtons::OkAndBack);
 			m_popup.Hide();
 		}
@@ -114,8 +126,13 @@ namespace app
 			// 開いたときは、すべらせずに選んでいる札を真ん中に
 			m_carousel.SnapTo(m_cursor.GetSelectedStage());
 			m_timer = 0.0f;
-			m_timeSinceLB = BUTTON_POP_IDLE;
-			m_timeSinceRB = BUTTON_POP_IDLE;
+			// 開いた瞬間に押したままの左右には、一度はなすまで反応しない
+			m_moveRepeater.Reset();
+			m_leftPress.Finish();
+			m_rightPress.Finish();
+			// START の中で A を押して開くので、案内の Ⓐ はポンとした続きから始める
+			// （START の中の案内はすぐ消えて、同じ場所にこちらの案内が出るので、押した Ⓐ のポンが途中で切れないように）
+			m_guide.PressOk();
 			m_popup.Open();
 			UpdateVisual();
 		}
@@ -127,9 +144,17 @@ namespace app
 		}
 
 
+		void StageSelectMenu::Hide()
+		{
+			m_popup.Hide();
+		}
+
+
 		void StageSelectMenu::Animate()
 		{
 			m_popup.Update();
+			// 案内の Ⓐ / Ⓑ のポンも進める（閉じている途中も）
+			m_guide.Update();
 			if (m_popup.IsVisible())
 			{
 				UpdateVisual();
@@ -141,29 +166,35 @@ namespace app
 		{
 			const float deltaTime = g_gameTime->GetFrameDeltaTime();
 			m_timer += deltaTime;
-			m_timeSinceLB += deltaTime;
-			m_timeSinceRB += deltaTime;
+			m_leftPress.Update();
+			m_rightPress.Update();
 
-			// 左右で1つずつ、LB / RB で5つずつ
+			// 左右で1つずつ（押したままなら、くり返し動いて、だんだん速くなる）
 			bool isMoved = false;
-			if (input.IsLeft())
+			if (const std::optional<MenuDirection> direction = m_moveRepeater.Update(input.GetHeldHorizontal(), deltaTime))
 			{
-				isMoved = m_cursor.Move(-1);
-			}
-			else if (input.IsRight())
-			{
-				isMoved = m_cursor.Move(1);
-			}
-			else if (input.IsPrevPage())
-			{
-				// 押したことが分かるように、絵をポンとさせる
-				m_timeSinceLB = 0.0f;
-				isMoved = m_cursor.Jump(-1);
-			}
-			else if (input.IsNextPage())
-			{
-				m_timeSinceRB = 0.0f;
-				isMoved = m_cursor.Jump(1);
+				const bool isLeft = *direction == MenuDirection::Left;
+				const int step = isLeft ? -1 : 1;
+				if (m_moveRepeater.IsRepeating())
+				{
+					// 押し続けて流れているときは、STAGE 1 と FINAL で止める
+					// （反対側へ回り込むのは、一度はなして倒し直したときだけ。倒し直したあとは、また流れ続ける）
+					isMoved = m_cursor.MoveWithinEnds(step);
+					if (!isMoved)
+					{
+						m_moveRepeater.WaitForRelease();
+					}
+				}
+				else
+				{
+					// 押した瞬間は、端なら反対側へ回り込む
+					isMoved = m_cursor.Move(step);
+				}
+				if (isMoved)
+				{
+					// 動いた向きの十字キーの絵をポンとさせる
+					(isLeft ? m_leftPress : m_rightPress).Play();
+				}
 			}
 			if (isMoved)
 			{
@@ -174,11 +205,14 @@ namespace app
 			if (input.IsDecide())
 			{
 				SoundManager::Get().PlaySE(enSoundKind_ButtonEnter);
+				// 押したことが分かるように、案内の Ⓐ をポンとさせる
+				m_guide.PressOk();
 				return Result::Decide;
 			}
 			if (input.IsCancel())
 			{
 				SoundManager::Get().PlaySE(enSoundKind_ButtonBack);
+				m_guide.PressBack();
 				return Result::Cancel;
 			}
 
@@ -214,8 +248,8 @@ namespace app
 			{
 				mark->Draw(rc);
 			}
-			m_buttonLB.Draw(rc);
-			m_buttonRB.Draw(rc);
+			m_dpadLeft.Draw(rc);
+			m_dpadRight.Draw(rc);
 
 			m_guide.Draw(rc);
 		}
@@ -230,9 +264,10 @@ namespace app
 			m_title.Place(WINDOW_SHAPE.center.x, WINDOW_SHAPE.GetHeaderCenterY(), 1.0f, menu_color::Selected, 0.0f, group);
 			PlaceCards(group);
 			PlaceStageMarks(group);
-			PlaceJumpButtons(group);
-			// 案内は、案内のウィンドウの真ん中を中心に拡大縮小する
-			m_guide.Place(group);
+			PlaceDirectionIcons(group);
+			// 案内は拡大縮小しない。開くときははじめから出ていて、閉じるときだけ薄くなる
+			// （START の中 ⇔ ステージセレクトを行き来しても、同じ場所の案内が動いたりちらついたりしないように）
+			m_guide.Place(m_popup.MakeFadeOutOnlyTransform(WINDOW_SHAPE.center));
 		}
 
 
@@ -274,22 +309,14 @@ namespace app
 		}
 
 
-		void StageSelectMenu::PlaceJumpButtons(const UIGroupTransform& group)
+		void StageSelectMenu::PlaceDirectionIcons(const UIGroupTransform& group)
 		{
-			// LB / RB はひし形の列の両わき（ステージの数で列の幅が変わるので、それに合わせる）
+			// ひし形の列の両わき（ステージの数で列の幅が変わるので、それに合わせる）
 			const int markCount = static_cast<int>(m_stageMarks.size());
 			const float marksHalfWidth = STAGE_MARK_SPACING * static_cast<float>(markCount - 1) * 0.5f;
-			const float buttonX = marksHalfWidth + BUTTON_LR_GAP + m_buttonLB.width * 0.5f;
-			m_buttonLB.Place(WINDOW_SHAPE.center.x - buttonX, STAGE_MARK_Y, GetButtonPopScale(m_timeSinceLB), menu_color::White, 0.0f, group);
-			m_buttonRB.Place(WINDOW_SHAPE.center.x + buttonX, STAGE_MARK_Y, GetButtonPopScale(m_timeSinceRB), menu_color::White, 0.0f, group);
-		}
-
-
-		float StageSelectMenu::GetButtonPopScale(const float timeSincePressed)
-		{
-			// 押した瞬間に大きくなって、BUTTON_POP_TIME かけてなめらかに戻る
-			const float rate = math::SmoothStep(timeSincePressed / BUTTON_POP_TIME);
-			return 1.0f + BUTTON_POP_SCALE * (1.0f - rate);
+			const float iconX = marksHalfWidth + DPAD_GAP + m_dpadLeft.width * 0.5f;
+			m_dpadLeft.Place(WINDOW_SHAPE.center.x - iconX, STAGE_MARK_Y, m_leftPress.GetValue(), menu_color::White, 0.0f, group);
+			m_dpadRight.Place(WINDOW_SHAPE.center.x + iconX, STAGE_MARK_Y, m_rightPress.GetValue(), menu_color::White, 0.0f, group);
 		}
 	}
 }
