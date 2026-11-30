@@ -35,6 +35,8 @@ namespace app
 			bool jumpHold = false;
 			/** つかむを押している */
 			bool grabHold = false;
+			/** ダッシュを押している */
+			bool dashHold = false;
 			/** 左に回す（反時計回り）を押した瞬間 */
 			bool rotateLeftTrigger = false;
 			/** 右に回す（時計回り）を押した瞬間 */

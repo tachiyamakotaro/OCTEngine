@@ -4,15 +4,19 @@
  * @details 遷移図（主なもの）
  *
  *   Idle ⇄ Run          地上の移動
- *   Idle/Run → Crouch   下を押す（頭上が空けば立ち上がる）
- *   Idle/Run → Jump     ジャンプ（先行入力あり）
- *   Idle/Run → Fall     足場がなくなった（コヨーテタイム中はまだジャンプできる）
+ *   Run → Dash          ダッシュボタンを押しながら走り続け、ダッシュの速さに届いた（助走）
+ *   Dash → Run          ダッシュボタンを離した / 向いている方への入力をやめた
+ *   Dash → Idle         壁にぶつかった
+ *   Idle/Run/Dash → Crouch   下を押す（頭上が空けば立ち上がる）
+ *   Idle/Run/Dash → Jump     ジャンプ（先行入力あり。Dash からはダッシュジャンプ）
+ *   Idle/Run/Dash → Fall     足場がなくなった（コヨーテタイム中はまだジャンプできる）
  *   Jump → Fall         上昇が終わった / 天井に頭をぶつけた
  *   Jump/Fall → LedgeHang  向いている方向に崖があった
  *   LedgeHang → ClimbUp    上 or ジャンプ
  *   LedgeHang → Fall       下 / つかむボタンを離した（自動つかまりOFF時）
  *   ClimbUp → Idle         登りきった
  *   Fall → Idle/Run        普通に着地
+ *   Fall → Dash            ダッシュジャンプのまま、ダッシュボタンと入力を続けて着地
  *   Fall → HardLand        高いところから着地（ダメージ／死亡）
  *   Idle/Run → Grab     鏡・日よけ板をつかんだ / 鏡を回した
  *   Grab → Idle/Run     手を離した / 回し終わった
@@ -53,6 +57,11 @@ namespace app
 			float GetStateTime() const { return m_machine->GetStateTime(); }
 			/** アニメーション再生 */
 			void PlayAnimation(int animation) const;
+			/**
+			 * @brief アニメーション再生（前のアニメーションから混ぜ変える時間を指定する）
+			 * @param interpolateTime 前のアニメーションから混ぜ変える時間（秒。エンジンの補間は 1 秒まで）
+			 */
+			void PlayAnimation(int animation, float interpolateTime) const;
 			/** 地上で、ジャンプ/しゃがみ/落下 のどれかに移るか（Idle と Run で共通） */
 			int CheckGroundCommonTransition() const;
 
@@ -80,7 +89,7 @@ namespace app
 		};
 
 
-		/** 走り */
+		/** 走り（ダッシュボタンを押しながら走り続けると、助走がたまってダッシュになる） */
 		class PlayerRunState : public PlayerStateBase
 		{
 		public:
@@ -89,6 +98,33 @@ namespace app
 			void Update(float deltaTime) override;
 			int CheckTransition() override;
 			const char* GetName() const override { return "Run"; }
+
+		private:
+			/**
+			 * @brief 助走がどこまで進んだか（0 = 走りの速さ 〜 1 = ダッシュの速さ）
+			 * @details 最初は大きく、1 に近づくほどゆっくり増える（徐々に最高速に近づく）
+			 */
+			float GetRunUpRate() const;
+
+			/** ダッシュボタンを押しながら走り続けた時間（助走） */
+			float m_dashRunUpTimer = 0.0f;
+		};
+
+
+		/**
+		 * @brief ダッシュ
+		 * @details ・助走でダッシュの速さに届いてから入る。入ったあとはダッシュの速さのまま進む
+		 *          ・ダッシュボタンを離す / 向いている方への入力をやめると走りに戻る
+		 *          ・ここからジャンプするとダッシュジャンプ（PlayerStateMachine::StartDashAir）
+		 */
+		class PlayerDashState : public PlayerStateBase
+		{
+		public:
+			using PlayerStateBase::PlayerStateBase;
+			void Enter() override;
+			void Update(float deltaTime) override;
+			int CheckTransition() override;
+			const char* GetName() const override { return "Dash"; }
 		};
 
 

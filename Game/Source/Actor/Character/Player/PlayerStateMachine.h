@@ -36,6 +36,7 @@ namespace app
 			HardLand,	//!< 高いところから落ちてよろける
 			Dead,		//!< 死亡
 			Grab,		//!< 物（鏡・日よけ板）をつかんで動かす / 鏡を回す
+			Dash,		//!< ダッシュ
 			Num
 		};
 
@@ -103,6 +104,24 @@ namespace app
 			/** @brief 物をつかんで引きずっているときの左右移動（ゆっくり） */
 			void ApplyGrabMove(float deltaTime);
 
+			// ---- ダッシュ ----
+			/**
+			 * @brief ダッシュボタンを押しながら、向いている方へ入力しているか
+			 */
+			bool IsDashInputHeld() const;
+			/**
+			 * @brief 地上のダッシュ（助走中も含む）の左右移動
+			 * @param runUpRate 助走がどこまで進んだか（0 = 走りの速さ 〜 1 = ダッシュの速さ）
+			 */
+			void ApplyDashMove(float runUpRate, float deltaTime);
+			/**
+			 * @brief ダッシュのまま空中に出た（ダッシュジャンプ / ダッシュで足場から落ちた）
+			 * @details 今の左右の速さを覚えておき、同じ向きに入力している間は空中でもその速さで進む
+			 */
+			void StartDashAir();
+			/** @brief ダッシュのまま空中にいるか（着地・入力をやめる・壁に当たると終わる） */
+			inline bool IsDashAir() const { return m_dashAirSpeed > 0.0f; }
+
 
 		public:
 			void Setup() override;
@@ -111,6 +130,13 @@ namespace app
 		protected:
 			int CheckGlobalTransition() override;
 			void PreUpdate(float deltaTime) override;
+
+
+		private:
+			/**
+			 * @brief ダッシュのまま空中にいられなくなったら終わらせる（向きの違う入力・入力なし・壁に当たった）
+			 */
+			void UpdateDashAir();
 
 
 		public:
@@ -131,6 +157,10 @@ namespace app
 			LedgeInfo m_ledge;
 			/** 空中にいる間の最高点（落下距離の計算用） */
 			float m_airPeakY;
+			/** ダッシュのまま空中に出たときの左右の速さ（0 ならダッシュの空中ではない） */
+			float m_dashAirSpeed;
+			/** ダッシュのまま空中に出たときの向き（右 1 / 左 -1） */
+			int m_dashAirDirection;
 		};
 	}
 }

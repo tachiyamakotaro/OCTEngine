@@ -34,6 +34,7 @@ namespace app
 				outCommand.jumpTrigger = isJumpPressed && !m_wasJumpPressed;
 				outCommand.jumpHold = isJumpPressed;
 				outCommand.grabHold = m_device->IsPress(InputAction::Grab);
+				outCommand.dashHold = m_device->IsPress(InputAction::Dash);
 				outCommand.rotateLeftTrigger = isRotateLeftPressed && !m_wasRotateLeftPressed;
 				outCommand.rotateRightTrigger = isRotateRightPressed && !m_wasRotateRightPressed;
 			}

@@ -40,6 +40,7 @@ namespace app
 			GrabIdle,	//!< 物をつかんで止まっている（鏡を回すときもこれ）
 			Push,		//!< 物を押す
 			Pull,		//!< 物を引く
+			Dash,		//!< ダッシュ（今は走りのアニメーションを速く再生する）
 			Num
 		};
 
@@ -126,6 +127,10 @@ namespace app
 			 * @brief 点滅で消す番か（無敵中で、死んでいないときだけ点滅する）
 			 */
 			bool IsBlinkHidden() const;
+			/**
+			 * @brief 走りのアニメーションの再生速度（助走で速くなるほど、ダッシュの再生速度に近づける）
+			 */
+			float GetRunAnimationSpeed() const;
 
 
 		private:

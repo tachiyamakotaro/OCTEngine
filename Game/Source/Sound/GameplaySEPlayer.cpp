@@ -33,6 +33,7 @@ namespace
 	{
 		return id == static_cast<int>(PlayerStateID::Idle)
 			|| id == static_cast<int>(PlayerStateID::Run)
+			|| id == static_cast<int>(PlayerStateID::Dash)
 			|| id == static_cast<int>(PlayerStateID::Crouch)
 			|| id == static_cast<int>(PlayerStateID::Grab);
 	}
@@ -236,7 +237,7 @@ namespace app
 
 		// 足音：地面を走っている間、一定の間隔で鳴らす
 		const actor::CharacterController& controller = player.GetController();
-		const bool isRunning = stateID == static_cast<int>(PlayerStateID::Run)
+		const bool isRunning = (stateID == static_cast<int>(PlayerStateID::Run) || stateID == static_cast<int>(PlayerStateID::Dash))
 			&& controller.IsOnGround()
 			&& math::Abs(controller.GetVelocity().x) >= minFootstepSpeed;
 		if (isRunning)

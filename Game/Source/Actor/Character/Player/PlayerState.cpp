@@ -20,6 +20,8 @@ namespace app
 			constexpr float STOP_SPEED = 1.0f;
 			/** 崖登り：上に持ち上がる区間の終わり（0〜1の割合） */
 			constexpr float CLIMB_RISE_END = 0.6f;
+			/** 助走をためられる速さ（走る速さに対する割合。歩くくらいの速さでは助走にならない） */
+			constexpr float DASH_RUN_UP_SPEED_RATIO = 0.9f;
 		}
 
 
@@ -30,6 +32,12 @@ namespace app
 		void PlayerStateBase::PlayAnimation(const int animation) const
 		{
 			GetPlayer().PlayAnimation(animation);
+		}
+
+
+		void PlayerStateBase::PlayAnimation(const int animation, const float interpolateTime) const
+		{
+			GetPlayer().PlayAnimation(animation, interpolateTime);
 		}
 
 
@@ -101,6 +109,7 @@ namespace app
 
 		void PlayerRunState::Enter()
 		{
+			m_dashRunUpTimer = 0.0f;
 			PlayAnimation(static_cast<int>(PlayerAnimation::Run));
 		}
 
@@ -108,7 +117,46 @@ namespace app
 		void PlayerRunState::Update(const float deltaTime)
 		{
 			m_machine->UpdateFacingFromInput();
+
+			// 助走：ダッシュボタンを押しながら、向いている方へ走る速さで進んでいる間だけためる（途切れたら最初から）
+			const float forwardSpeed = GetController().GetVelocity().x * static_cast<float>(GetPlayer().GetFacing());
+			const bool isRunningUp = m_machine->IsDashInputHeld()
+				&& forwardSpeed >= GetParam().runSpeed * DASH_RUN_UP_SPEED_RATIO;
+			const bool wasRunningUp = m_dashRunUpTimer > 0.0f;
+			m_dashRunUpTimer = isRunningUp ? m_dashRunUpTimer + deltaTime : 0.0f;
+
+			// アニメーション：助走が始まったら、助走の時間をかけて歩き → ダッシュに混ぜ変える。途切れたら歩きに戻す
+			// ※ エンジンの補間は 1 秒で打ち切られるので、dashRunUpTime が 1 秒より長いと途中で切り替わる
+			if (isRunningUp && !wasRunningUp)
+			{
+				PlayAnimation(static_cast<int>(PlayerAnimation::Dash), GetParam().dashRunUpTime);
+			}
+			else if (!isRunningUp && wasRunningUp)
+			{
+				PlayAnimation(static_cast<int>(PlayerAnimation::Run));
+			}
+
+			// 助走中は、走りの速さから少しずつダッシュの速さに近づける
+			if (isRunningUp)
+			{
+				m_machine->ApplyDashMove(GetRunUpRate(), deltaTime);
+				return;
+			}
 			m_machine->ApplyGroundMove(deltaTime);
+		}
+
+
+		float PlayerRunState::GetRunUpRate() const
+		{
+			const float runUpTime = GetParam().dashRunUpTime;
+			if (runUpTime <= 0.0f)
+			{
+				return 1.0f;
+			}
+			// イーズアウト（1 - (1 - t)^2）：最初は速さが大きく増え、最高速に近づくほどゆっくりになる
+			const float t = math::Clamp01(m_dashRunUpTimer / runUpTime);
+			const float rest = 1.0f - t;
+			return 1.0f - rest * rest;
 		}
 
 
@@ -130,6 +178,58 @@ namespace app
 			if (!GetCommand().HasMoveInput() && math::Abs(controller.GetVelocity().x) < STOP_SPEED)
 			{
 				return ToID(PlayerStateID::Idle);
+			}
+			// 助走がたまった（ダッシュの速さに届いた）
+			if (m_dashRunUpTimer >= GetParam().dashRunUpTime)
+			{
+				return ToID(PlayerStateID::Dash);
+			}
+			return STATE_ID_NONE;
+		}
+
+
+		/************************************/
+		// ダッシュ
+
+
+		void PlayerDashState::Enter()
+		{
+			// 速さは助走で dashSpeed まで上がっているので、ここでは変えない
+			PlayAnimation(static_cast<int>(PlayerAnimation::Dash));
+		}
+
+
+		void PlayerDashState::Update(const float deltaTime)
+		{
+			if (m_machine->IsDashInputHeld())
+			{
+				m_machine->ApplyDashMove(1.0f, deltaTime);
+			}
+			else
+			{
+				// このフレームで走りに戻る（CheckTransition）。向きと速さはふつうの走りと同じに動かす
+				m_machine->UpdateFacingFromInput();
+				m_machine->ApplyGroundMove(deltaTime);
+			}
+		}
+
+
+		int PlayerDashState::CheckTransition()
+		{
+			const int common = CheckGroundCommonTransition();
+			if (common != STATE_ID_NONE)
+			{
+				return common;
+			}
+			// 壁にぶつかった
+			if (GetController().IsTouchingWall(GetPlayer().GetFacing()))
+			{
+				return ToID(PlayerStateID::Idle);
+			}
+			// ダッシュボタンを離した / 向いている方への入力をやめた（止まるのは走りに任せる）
+			if (!m_machine->IsDashInputHeld())
+			{
+				return ToID(PlayerStateID::Run);
 			}
 			return STATE_ID_NONE;
 		}
@@ -184,6 +284,12 @@ namespace app
 			GetController().SetVelocityY(GetParam().jumpVelocity);
 			m_machine->ConsumeJump();
 			m_isJumpCut = false;
+			// ダッシュ中のジャンプ：踏み切った時の速さのまま空中を進む（ダッシュジャンプ）
+			// ※ コヨーテタイムで落下から跳んだときは、落下に入ったときに始めたダッシュの空中が続く
+			if (m_machine->GetPreviousStateID() == ToID(PlayerStateID::Dash))
+			{
+				m_machine->StartDashAir();
+			}
 			PlayAnimation(static_cast<int>(PlayerAnimation::Jump));
 		}
 
@@ -225,6 +331,11 @@ namespace app
 
 		void PlayerFallState::Enter()
 		{
+			// ダッシュのまま足場から落ちたときも、その速さのまま空中を進む
+			if (m_machine->GetPreviousStateID() == ToID(PlayerStateID::Dash))
+			{
+				m_machine->StartDashAir();
+			}
 			PlayAnimation(static_cast<int>(PlayerAnimation::Fall));
 		}
 
@@ -252,6 +363,11 @@ namespace app
 				if (m_machine->GetFallDistance() >= GetParam().hardLandingHeight)
 				{
 					return ToID(PlayerStateID::HardLand);
+				}
+				// ダッシュジャンプのまま、ダッシュボタンと入力を続けて着地したら、助走なしでダッシュを続ける
+				if (m_machine->IsDashAir() && m_machine->IsDashInputHeld())
+				{
+					return ToID(PlayerStateID::Dash);
 				}
 				return GetCommand().HasMoveInput() ? ToID(PlayerStateID::Run) : ToID(PlayerStateID::Idle);
 			}

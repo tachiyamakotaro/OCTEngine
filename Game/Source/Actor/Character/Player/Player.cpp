@@ -6,6 +6,7 @@
 #include "Player.h"
 #include "PlayerStateMachine.h"
 #include "PlayerStatus.h"
+#include "Source/Core/Math/MathUtil.h"
 
 
 namespace app
@@ -22,7 +23,7 @@ namespace app
 			const AnimationData PLAYER_ANIMATION_DATA[] =
 			{
 				{ "Assets/animData/player/Player_Idle.tka",        true },	// Idle
-				{ "Assets/animData/player/Player_Run.tka",         true },	// Run
+				{ "Assets/animData/player/Player_Walk.tka",        true },	// Run       ふだんの移動は歩き
 				{ "Assets/animData/player/Player_Jump.tka",        false },	// Jump
 				{ "Assets/animData/player/Player_Fall.tka",        true },	// Fall
 				{ "Assets/animData/player/Player_Idle.tka",        true },	// Crouch    ★仮
@@ -33,6 +34,7 @@ namespace app
 				{ "Assets/animData/player/Player_PullIdle.tka",    true },	// GrabIdle
 				{ "Assets/animData/player/Player_Push.tka",        true },	// Push
 				{ "Assets/animData/player/Player_PullObject.tka",  true },	// Pull
+				{ "Assets/animData/player/Player_Run.tka",         true },	// Dash      走り
 			};
 
 			// ユニティちゃん … コメントアウト（戻すときは上の表と入れ替える）
@@ -50,6 +52,7 @@ namespace app
 			//	{ "Assets/animData/idle.tka", true },	// GrabIdle  ★仮
 			//	{ "Assets/animData/walk.tka", true },	// Push      ★仮
 			//	{ "Assets/animData/walk.tka", true },	// Pull      ★仮
+			//	{ "Assets/animData/run.tka",  true },	// Dash      ★仮
 			//};
 
 			static_assert(
@@ -163,17 +166,33 @@ namespace app
 
 		void Player::UpdateModel()
 		{
-			// 走り：足の動きと進む速さを合わせる。崖登り：登る速さを変える。ほかは元の速さ
+			// 歩き・ダッシュ：足の動きと進む速さを合わせる。崖登り：登る速さを変える。ほかは元の速さ
+			// ※ 助走中は歩き → ダッシュのアニメーションに混ぜ変えている途中なので、ダッシュも速さに合わせる
 			float speed = 1.0f;
 			switch (static_cast<PlayerAnimation>(GetCurrentAnimation()))
 			{
-			case PlayerAnimation::Run:     speed = m_parameter.runAnimationSpeed;   break;
+			case PlayerAnimation::Run:     speed = GetRunAnimationSpeed();          break;
+			case PlayerAnimation::Dash:    speed = GetRunAnimationSpeed();          break;
 			case PlayerAnimation::ClimbUp: speed = m_parameter.climbAnimationSpeed; break;
 			default: break;
 			}
 			SetAnimationSpeed(speed);
 
 			CharacterBase::UpdateModel();
+		}
+
+
+		float Player::GetRunAnimationSpeed() const
+		{
+			// 助走で走りより速くなっている間は、速さに合わせてダッシュの再生速度に近づける（足がすべらないように）
+			const float speedRange = m_parameter.dashSpeed - m_parameter.runSpeed;
+			if (speedRange <= 0.0f)
+			{
+				return m_parameter.runAnimationSpeed;
+			}
+			const float moveSpeed = math::Abs(GetController().GetVelocity().x);
+			const float rate = math::Clamp01((moveSpeed - m_parameter.runSpeed) / speedRange);
+			return math::Lerp(m_parameter.runAnimationSpeed, m_parameter.dashAnimationSpeed, rate);
 		}
 
 

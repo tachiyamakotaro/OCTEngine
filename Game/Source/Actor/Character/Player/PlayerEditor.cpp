@@ -44,6 +44,11 @@ namespace app
 			ImGui::DragFloat("Run Anim Speed", &param.runAnimationSpeed, 0.01f, 0.1f, 5.0f, "x%.2f");
 			ImGui::SetItemTooltip("Playback speed of the run animation.\nFeet match when Run Speed is about 470 x this value.");
 			ImGui::DragFloat("Jump Velocity", &param.jumpVelocity, 10.0f, 0.0f, 5000.0f, "%.0f");
+			ImGui::DragFloat("Dash Speed", &param.dashSpeed, 5.0f, 0.0f, 3000.0f, "%.0f");
+			ImGui::DragFloat("Dash Run-Up Time", &param.dashRunUpTime, 0.01f, 0.0f, 3.0f, "%.2f s");
+			ImGui::SetItemTooltip("Time to speed up from Run Speed to Dash Speed while holding X.\nSpeeds up quickly at first, then slowly near the top speed.");
+			ImGui::DragFloat("Dash Anim Speed", &param.dashAnimationSpeed, 0.01f, 0.1f, 5.0f, "x%.2f");
+			ImGui::SetItemTooltip("Playback speed of the run animation while dashing.\nFeet match when Dash Speed is about 470 x this value.");
 			ImGui::DragFloat("Gravity", &param.gravity, 10.0f, -20000.0f, 0.0f, "%.0f");
 			ImGui::DragFloat("Max Fall Speed", &param.maxFallSpeed, 10.0f, 0.0f, 10000.0f, "%.0f");
 			ImGui::DragFloat("Ledge Reach", &param.ledgeGrabReach, 1.0f, 0.0f, 200.0f, "%.0f");

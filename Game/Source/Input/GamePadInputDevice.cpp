@@ -37,6 +37,7 @@ namespace app
 			case InputAction::Grab:			return pad->IsPress(enButtonB);
 			case InputAction::RotateLeft:	return pad->IsPress(enButtonLB1);
 			case InputAction::RotateRight:	return pad->IsPress(enButtonRB1);
+			case InputAction::Dash:			return pad->IsPress(enButtonX);
 			default:					return false;
 			}
 		}

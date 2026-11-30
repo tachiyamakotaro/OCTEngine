@@ -8,6 +8,7 @@
 #include "PlayerParameter.h"
 #include "PlayerState.h"
 #include "Source/Actor/Character/CharacterStatus.h"
+#include "Source/Core/Math/MathUtil.h"
 
 
 namespace app
@@ -117,6 +118,14 @@ namespace app
 		void PlayerStateMachine::ApplyAirMove(const float deltaTime)
 		{
 			const PlayerParameter& param = GetParam();
+
+			// ダッシュのまま空中に出たときは、同じ向きに入力している間、踏み切った時の速さで進む（ダッシュジャンプ）
+			UpdateDashAir();
+			if (IsDashAir())
+			{
+				ApplyHorizontalMove(static_cast<float>(m_dashAirDirection), m_dashAirSpeed, param.airAcceleration, param.airDeceleration, deltaTime);
+				return;
+			}
 			ApplyHorizontalMove(GetCommand().moveX, param.runSpeed, param.airAcceleration, param.airDeceleration, deltaTime);
 		}
 
@@ -135,6 +144,59 @@ namespace app
 		}
 
 
+		bool PlayerStateMachine::IsDashInputHeld() const
+		{
+			const CharacterCommand& command = GetCommand();
+			if (!command.dashHold || !command.HasMoveInput())
+			{
+				return false;
+			}
+			const int direction = command.moveX > 0.0f ? 1 : -1;
+			return direction == m_player->GetFacing();
+		}
+
+
+		void PlayerStateMachine::ApplyDashMove(const float runUpRate, const float deltaTime)
+		{
+			const PlayerParameter& param = GetParam();
+			// スティックの倒し具合に関係なく、向いている方へ、走りとダッシュの間の速さで進む
+			const float speed = math::Lerp(param.runSpeed, param.dashSpeed, math::Clamp01(runUpRate));
+			ApplyHorizontalMove(static_cast<float>(m_player->GetFacing()), speed,
+				param.groundAcceleration, param.groundDeceleration, deltaTime);
+		}
+
+
+		void PlayerStateMachine::StartDashAir()
+		{
+			const float speed = math::Abs(GetController().GetVelocity().x);
+			// 走りより遅ければ、ダッシュの空中にしない（壁の前で跳んだときなど）
+			if (speed <= GetParam().runSpeed)
+			{
+				m_dashAirSpeed = 0.0f;
+				return;
+			}
+			m_dashAirSpeed = speed;
+			m_dashAirDirection = m_player->GetFacing();
+		}
+
+
+		void PlayerStateMachine::UpdateDashAir()
+		{
+			if (!IsDashAir())
+			{
+				return;
+			}
+			const CharacterCommand& command = GetCommand();
+			const bool isSameDirectionInput = command.HasMoveInput()
+				&& (command.moveX > 0.0f ? 1 : -1) == m_dashAirDirection;
+			// 入力をやめた・逆に入れた・壁に当たったら、ふつうの空中の動きに戻す
+			if (!isSameDirectionInput || GetController().IsTouchingWall(m_dashAirDirection))
+			{
+				m_dashAirSpeed = 0.0f;
+			}
+		}
+
+
 		void PlayerStateMachine::Setup()
 		{
 			RegisterState(static_cast<int>(PlayerStateID::Idle), std::make_unique<PlayerIdleState>(this));
@@ -147,6 +209,7 @@ namespace app
 			RegisterState(static_cast<int>(PlayerStateID::HardLand), std::make_unique<PlayerHardLandState>(this));
 			RegisterState(static_cast<int>(PlayerStateID::Dead), std::make_unique<PlayerDeadState>(this));
 			RegisterState(static_cast<int>(PlayerStateID::Grab), std::make_unique<PlayerGrabState>(this));
+			RegisterState(static_cast<int>(PlayerStateID::Dash), std::make_unique<PlayerDashState>(this));
 
 			m_airPeakY = GetController().GetPosition().y;
 			ChangeState(PlayerStateID::Idle);
@@ -202,6 +265,13 @@ namespace app
 				m_ledgeCooldownTimer -= deltaTime;
 			}
 
+			// ダッシュの空中は、着地したら・崖につかまったら（重力OFF）終わり
+			// ジャンプした直後のフレームはまだ接地判定が残っているので、上昇中は終わらせない（コヨーテタイムと同じ）
+			if ((controller.IsOnGround() && controller.GetVelocity().y <= 0.0f) || !controller.IsGravityEnabled())
+			{
+				m_dashAirSpeed = 0.0f;
+			}
+
 			// 落下距離の基準点：地面や崖（重力OFF）にいる間は今の高さ、空中では最高点を記録する
 			const float y = controller.GetPosition().y;
 			if (controller.IsOnGround() || !controller.IsGravityEnabled())
@@ -223,6 +293,8 @@ namespace app
 			, m_ledgeCooldownTimer(0.0f)
 			, m_ledge()
 			, m_airPeakY(0.0f)
+			, m_dashAirSpeed(0.0f)
+			, m_dashAirDirection(1)
 		{}
 	}
 }
