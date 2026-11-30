@@ -525,6 +525,9 @@
     <ClCompile Include="Source\UI\Animation\UIPopupAnimation.cpp">
       <Filter>Source\UI\Animation</Filter>
     </ClCompile>
+    <ClCompile Include="Source\UI\Animation\UIAnimation.cpp">
+      <Filter>Source\UI\Animation</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -1034,6 +1037,12 @@
       <Filter>Source\UI\StageSelect</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\Animation\UIPopupAnimation.h">
+      <Filter>Source\UI\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\UI\Animation\UIAnimation.h">
+      <Filter>Source\UI\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\UI\Animation\UIAnimationPreset.h">
       <Filter>Source\UI\Animation</Filter>
     </ClInclude>
   </ItemGroup>

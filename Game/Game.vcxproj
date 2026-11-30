@@ -389,6 +389,7 @@
     <ClCompile Include="Source\Title\TitleDirector.cpp" />
     <ClCompile Include="Source\Title\TitlePlayerModel.cpp" />
     <ClCompile Include="Source\Title\TitleSkyRenderer.cpp" />
+    <ClCompile Include="Source\UI\Animation\UIAnimation.cpp" />
     <ClCompile Include="Source\UI\Animation\UIPopupAnimation.cpp" />
     <ClCompile Include="Source\UI\LoadingUI.cpp" />
     <ClCompile Include="Source\UI\MenuBackdrop.cpp" />
@@ -564,6 +565,8 @@
     <ClInclude Include="Source\Title\TitleParameter.h" />
     <ClInclude Include="Source\Title\TitlePlayerModel.h" />
     <ClInclude Include="Source\Title\TitleSkyRenderer.h" />
+    <ClInclude Include="Source\UI\Animation\UIAnimation.h" />
+    <ClInclude Include="Source\UI\Animation\UIAnimationPreset.h" />
     <ClInclude Include="Source\UI\Animation\UIPopupAnimation.h" />
     <ClInclude Include="Source\UI\GimmickIconTable.h" />
     <ClInclude Include="Source\UI\LoadingUI.h" />
