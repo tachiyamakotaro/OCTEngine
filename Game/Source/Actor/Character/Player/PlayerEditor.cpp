@@ -49,6 +49,16 @@ namespace app
 			ImGui::SetItemTooltip("Time to speed up from Run Speed to Dash Speed while holding X.\nSpeeds up quickly at first, then slowly near the top speed.");
 			ImGui::DragFloat("Dash Anim Speed", &param.dashAnimationSpeed, 0.01f, 0.1f, 5.0f, "x%.2f");
 			ImGui::SetItemTooltip("Playback speed of the run animation while dashing.\nFeet match when Dash Speed is about 470 x this value.");
+			ImGui::DragFloat("Wall Slide Speed", &param.wallSlideSpeed, 5.0f, 0.0f, 3000.0f, "%.0f");
+			ImGui::SetItemTooltip("Max falling speed while sliding down a wall.");
+			ImGui::DragFloat("Wall Jump Velocity", &param.wallJumpVelocity, 10.0f, 0.0f, 5000.0f, "%.0f");
+			ImGui::SetItemTooltip("Upward speed of the wall jump.");
+			ImGui::DragFloat("Wall Jump Speed X", &param.wallJumpSpeedX, 5.0f, 0.0f, 3000.0f, "%.0f");
+			ImGui::SetItemTooltip("Speed away from the wall. Dash Speed is used instead while holding X (Dash Wall Jump).");
+			ImGui::DragFloat("Wall Jump Lock Time", &param.wallJumpLockTime, 0.01f, 0.0f, 1.0f, "%.2f s");
+			ImGui::SetItemTooltip("Left / right input is ignored for this time after a wall jump,\nso the player leaves the wall even while holding toward it.");
+			ImGui::Checkbox("Dash Wall Jump", &param.isDashWallJumpEnabled);
+			ImGui::SetItemTooltip("Wall jump with Dash Speed while holding X.");
 			ImGui::DragFloat("Gravity", &param.gravity, 10.0f, -20000.0f, 0.0f, "%.0f");
 			ImGui::DragFloat("Max Fall Speed", &param.maxFallSpeed, 10.0f, 0.0f, 10000.0f, "%.0f");
 			ImGui::DragFloat("Ledge Reach", &param.ledgeGrabReach, 1.0f, 0.0f, 200.0f, "%.0f");

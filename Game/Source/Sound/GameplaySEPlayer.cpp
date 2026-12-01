@@ -38,11 +38,12 @@ namespace
 			|| id == static_cast<int>(PlayerStateID::Grab);
 	}
 
-	/** 空中のステートか */
+	/** 空中のステートか（壁をずり落ちている間も空中。そのまま着地したら着地の音を鳴らす） */
 	bool IsAirState(const int id)
 	{
 		return id == static_cast<int>(PlayerStateID::Jump)
-			|| id == static_cast<int>(PlayerStateID::Fall);
+			|| id == static_cast<int>(PlayerStateID::Fall)
+			|| id == static_cast<int>(PlayerStateID::WallSlide);
 	}
 
 	/** プレイヤーの今のステート（ステートマシンがまだなければ NO_STATE） */

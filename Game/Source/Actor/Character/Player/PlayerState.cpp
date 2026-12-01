@@ -290,6 +290,12 @@ namespace app
 			{
 				m_machine->StartDashAir();
 			}
+			// 壁をずり落ちている間のジャンプ：壁と逆の方向へ跳ぶ（壁ジャンプ）
+			// ※ 上で入れた上向きの速さは、壁ジャンプの速さで置き換える
+			else if (m_machine->GetPreviousStateID() == ToID(PlayerStateID::WallSlide))
+			{
+				m_machine->StartWallJump();
+			}
 			PlayAnimation(static_cast<int>(PlayerAnimation::Jump));
 		}
 
@@ -370,6 +376,63 @@ namespace app
 					return ToID(PlayerStateID::Dash);
 				}
 				return GetCommand().HasMoveInput() ? ToID(PlayerStateID::Run) : ToID(PlayerStateID::Idle);
+			}
+			// 壁に向かって左右を入力した → 壁をずり落ちる（崖に手が届くときは、上で崖つかまりが先になる）
+			if (m_machine->CanWallSlide())
+			{
+				return ToID(PlayerStateID::WallSlide);
+			}
+			return STATE_ID_NONE;
+		}
+
+
+		/************************************/
+		// 壁をずり落ちる
+
+
+		void PlayerWallSlideState::Enter()
+		{
+			// 壁の方を向く（壁ジャンプは、この向きと逆へ跳ぶ）
+			const int wallDirection = GetCommand().moveX > 0.0f ? 1 : -1;
+			GetPlayer().SetFacing(wallDirection);
+			PlayAnimation(static_cast<int>(PlayerAnimation::WallSlide));
+		}
+
+
+		void PlayerWallSlideState::Update(const float deltaTime)
+		{
+			const PlayerParameter& param = GetParam();
+			CharacterController& controller = GetController();
+
+			// 壁に体を押し当てたままにする（めり込む分は当たり判定で止まる。壁が離れていく動く壁にもついていく）
+			controller.SetVelocityX(param.runSpeed * static_cast<float>(GetPlayer().GetFacing()));
+
+			// 落ちる速さを wallSlideSpeed までにする
+			// このあとの移動（CharacterController::Move）で重力が 1 フレーム分足されるので、その分を引いておく
+			const float minVelocityY = -param.wallSlideSpeed - param.gravity * deltaTime;
+			if (controller.GetVelocity().y < minVelocityY)
+			{
+				controller.SetVelocityY(minVelocityY);
+			}
+		}
+
+
+		int PlayerWallSlideState::CheckTransition()
+		{
+			// 着地（ずり落ちている間は落下距離を数えないので、HardLand にはならない）
+			if (GetController().IsOnGround())
+			{
+				return GetCommand().HasMoveInput() ? ToID(PlayerStateID::Run) : ToID(PlayerStateID::Idle);
+			}
+			// ジャンプ（壁に着く少し前に押したジャンプも使う）→ ジャンプのステートで壁ジャンプになる
+			if (m_machine->IsJumpBuffered())
+			{
+				return ToID(PlayerStateID::Jump);
+			}
+			// 壁に向かう入力をやめた / 逆に入れた / 下を押した / 壁がなくなった（壁の下の端まで落ちた）
+			if (!m_machine->CanWallSlide())
+			{
+				return ToID(PlayerStateID::Fall);
 			}
 			return STATE_ID_NONE;
 		}

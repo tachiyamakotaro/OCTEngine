@@ -6,6 +6,7 @@
  *          ・崖つかまりの判定と、つかんだ崖の情報
  *          ・落下距離（落下ダメージ用）
  *          ・地上/空中の左右移動
+ *          ・壁ジャンプのあと、少しの間左右の入力を受け付けない時間
  */
 #pragma once
 #include "Source/Actor/Character/CharacterController.h"
@@ -37,6 +38,7 @@ namespace app
 			Dead,		//!< 死亡
 			Grab,		//!< 物（鏡・日よけ板）をつかんで動かす / 鏡を回す
 			Dash,		//!< ダッシュ
+			WallSlide,	//!< 壁をずり落ちる（ここでジャンプすると壁ジャンプ）
 			Num
 		};
 
@@ -122,6 +124,23 @@ namespace app
 			/** @brief ダッシュのまま空中にいるか（着地・入力をやめる・壁に当たると終わる） */
 			inline bool IsDashAir() const { return m_dashAirSpeed > 0.0f; }
 
+			// ---- 壁ずり落ち・壁ジャンプ ----
+			/**
+			 * @brief 壁をずり落ち始められるか
+			 * @details 落ちている（上昇中ではない）・地面にいない・壁に向かって左右を入力している・その向きの壁に触れている
+			 *          （下を押している間はずり落ちない：わざと落ちたいとき用）
+			 */
+			bool CanWallSlide() const;
+			/**
+			 * @brief 壁ジャンプする（壁と逆の方向へ跳ぶ）
+			 * @details 今向いている方（ずり落ちている壁）と逆を向き、壁から離れる速さと上向きの速さを入れる。
+			 *          少しの間左右の入力を受け付けないので、壁に向かって倒したままでも壁から離れられる。
+			 *          ダッシュボタンを押していれば、ダッシュの速さで跳んでダッシュの空中にする（ダッシュ壁ジャンプ）
+			 */
+			void StartWallJump();
+			/** @brief 壁ジャンプのあとの、左右の入力を受け付けない時間の途中か */
+			inline bool IsWallJumpLocked() const { return m_wallJumpLockTimer > 0.0f; }
+
 
 		public:
 			void Setup() override;
@@ -161,6 +180,8 @@ namespace app
 			float m_dashAirSpeed;
 			/** ダッシュのまま空中に出たときの向き（右 1 / 左 -1） */
 			int m_dashAirDirection;
+			/** 壁ジャンプのあと、左右の入力を受け付けない残り時間 */
+			float m_wallJumpLockTimer;
 		};
 	}
 }

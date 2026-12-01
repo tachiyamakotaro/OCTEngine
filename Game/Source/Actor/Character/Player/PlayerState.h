@@ -18,6 +18,10 @@
  *   Fall → Idle/Run        普通に着地
  *   Fall → Dash            ダッシュジャンプのまま、ダッシュボタンと入力を続けて着地
  *   Fall → HardLand        高いところから着地（ダメージ／死亡）
+ *   Fall → WallSlide       落ちている間に、壁に向かって左右を入力した（壁をずり落ちる）
+ *   WallSlide → Jump       ジャンプ（先行入力あり）→ 壁と逆の方向へ跳ぶ（壁ジャンプ。ジャンプのステートを使いまわす）
+ *   WallSlide → Fall       壁に向かう入力をやめた / 下を押した / 壁がなくなった
+ *   WallSlide → Idle/Run   着地（ずり落ちている間は落下距離を数えないので、落下ダメージはない）
  *   Idle/Run → Grab     鏡・日よけ板をつかんだ / 鏡を回した
  *   Grab → Idle/Run     手を離した / 回し終わった
  *   Grab → Fall         足場がなくなった
@@ -141,7 +145,12 @@ namespace app
 		};
 
 
-		/** ジャンプ（上昇中） */
+		/**
+		 * @brief ジャンプ（上昇中）
+		 * @details 1つ前のステートで跳び方が変わる
+		 *          ・Dash      … ダッシュジャンプ（PlayerStateMachine::StartDashAir）
+		 *          ・WallSlide … 壁ジャンプ（PlayerStateMachine::StartWallJump）
+		 */
 		class PlayerJumpState : public PlayerStateBase
 		{
 		public:
@@ -166,6 +175,23 @@ namespace app
 			void Update(float deltaTime) override;
 			int CheckTransition() override;
 			const char* GetName() const override { return "Fall"; }
+		};
+
+
+		/**
+		 * @brief 壁をずり落ちる（マリオ）
+		 * @details ・落ちている間に、壁に向かって左右を入力すると入る。壁の方を向いたまま、wallSlideSpeed でゆっくり落ちる
+		 *          ・ここでジャンプすると、ジャンプのステートで壁と逆の方向へ跳ぶ（壁ジャンプ）
+		 *          ・ずり落ちている間は落下距離を数えない（PlayerStateMachine::PreUpdate）
+		 */
+		class PlayerWallSlideState : public PlayerStateBase
+		{
+		public:
+			using PlayerStateBase::PlayerStateBase;
+			void Enter() override;
+			void Update(float deltaTime) override;
+			int CheckTransition() override;
+			const char* GetName() const override { return "WallSlide"; }
 		};
 
 

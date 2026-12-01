@@ -35,6 +35,7 @@ namespace app
 				{ "Assets/animData/player/Player_Push.tka",        true },	// Push
 				{ "Assets/animData/player/Player_PullObject.tka",  true },	// Pull
 				{ "Assets/animData/player/Player_Run.tka",         true },	// Dash      走り
+				{ "Assets/animData/player/Player_Fall.tka",        true },	// WallSlide ★仮
 			};
 
 			// ユニティちゃん … コメントアウト（戻すときは上の表と入れ替える）
@@ -53,6 +54,7 @@ namespace app
 			//	{ "Assets/animData/walk.tka", true },	// Push      ★仮
 			//	{ "Assets/animData/walk.tka", true },	// Pull      ★仮
 			//	{ "Assets/animData/run.tka",  true },	// Dash      ★仮
+			//	{ "Assets/animData/jump.tka", false },	// WallSlide ★仮
 			//};
 
 			static_assert(

@@ -100,6 +100,11 @@ namespace app
 
 		void PlayerStateMachine::UpdateFacingFromInput()
 		{
+			// 壁ジャンプの直後は、壁に向かって倒したままでも、跳んだ方を向いたままにする
+			if (IsWallJumpLocked())
+			{
+				return;
+			}
 			const CharacterCommand& command = GetCommand();
 			if (command.HasMoveInput())
 			{
@@ -118,6 +123,12 @@ namespace app
 		void PlayerStateMachine::ApplyAirMove(const float deltaTime)
 		{
 			const PlayerParameter& param = GetParam();
+
+			// 壁ジャンプの直後は、入力を受け付けずに蹴った勢いのまま進む
+			if (IsWallJumpLocked())
+			{
+				return;
+			}
 
 			// ダッシュのまま空中に出たときは、同じ向きに入力している間、踏み切った時の速さで進む（ダッシュジャンプ）
 			UpdateDashAir();
@@ -197,6 +208,52 @@ namespace app
 		}
 
 
+		bool PlayerStateMachine::CanWallSlide() const
+		{
+			const CharacterCommand& command = GetCommand();
+			if (!command.HasMoveInput() || command.down)
+			{
+				return false;
+			}
+			const CharacterController& controller = GetController();
+			if (controller.IsOnGround() || controller.GetVelocity().y > 0.0f)
+			{
+				return false;
+			}
+			const int direction = command.moveX > 0.0f ? 1 : -1;
+			return controller.IsTouchingWall(direction);
+		}
+
+
+		void PlayerStateMachine::StartWallJump()
+		{
+			const PlayerParameter& param = GetParam();
+			CharacterController& controller = GetController();
+
+			// ずり落ちている間は壁の方を向いているので、その逆へ跳ぶ
+			const int jumpDirection = -m_player->GetFacing();
+			m_player->SetFacing(jumpDirection);
+
+			// ダッシュボタンを押していれば、ダッシュの速さで跳ぶ（ダッシュ壁ジャンプ）
+			const bool isDashWallJump = param.isDashWallJumpEnabled && GetCommand().dashHold;
+			const float speedX = isDashWallJump ? param.dashSpeed : param.wallJumpSpeedX;
+			controller.SetVelocity(math::Vec2(speedX * static_cast<float>(jumpDirection), param.wallJumpVelocity));
+
+			// ダッシュ壁ジャンプは、ダッシュジャンプと同じく、跳んだ向きに入力している間はダッシュの速さが続く
+			// （走りより速くなければ StartDashAir の中で何もしない）
+			if (isDashWallJump)
+			{
+				StartDashAir();
+			}
+			else
+			{
+				m_dashAirSpeed = 0.0f;
+			}
+
+			m_wallJumpLockTimer = param.wallJumpLockTime;
+		}
+
+
 		void PlayerStateMachine::Setup()
 		{
 			RegisterState(static_cast<int>(PlayerStateID::Idle), std::make_unique<PlayerIdleState>(this));
@@ -210,6 +267,7 @@ namespace app
 			RegisterState(static_cast<int>(PlayerStateID::Dead), std::make_unique<PlayerDeadState>(this));
 			RegisterState(static_cast<int>(PlayerStateID::Grab), std::make_unique<PlayerGrabState>(this));
 			RegisterState(static_cast<int>(PlayerStateID::Dash), std::make_unique<PlayerDashState>(this));
+			RegisterState(static_cast<int>(PlayerStateID::WallSlide), std::make_unique<PlayerWallSlideState>(this));
 
 			m_airPeakY = GetController().GetPosition().y;
 			ChangeState(PlayerStateID::Idle);
@@ -265,16 +323,25 @@ namespace app
 				m_ledgeCooldownTimer -= deltaTime;
 			}
 
-			// ダッシュの空中は、着地したら・崖につかまったら（重力OFF）終わり
+			// 壁ジャンプのあと、左右の入力を受け付けない時間
+			if (m_wallJumpLockTimer > 0.0f)
+			{
+				m_wallJumpLockTimer -= deltaTime;
+			}
+
+			// ダッシュの空中・壁ジャンプの入力を受け付けない時間は、着地したら・崖につかまったら（重力OFF）終わり
 			// ジャンプした直後のフレームはまだ接地判定が残っているので、上昇中は終わらせない（コヨーテタイムと同じ）
 			if ((controller.IsOnGround() && controller.GetVelocity().y <= 0.0f) || !controller.IsGravityEnabled())
 			{
 				m_dashAirSpeed = 0.0f;
+				m_wallJumpLockTimer = 0.0f;
 			}
 
 			// 落下距離の基準点：地面や崖（重力OFF）にいる間は今の高さ、空中では最高点を記録する
+			// 壁をずり落ちている間も今の高さにする（ずり落ちて着地しても落下ダメージを受けない。壁から離れた所から数え直す）
 			const float y = controller.GetPosition().y;
-			if (controller.IsOnGround() || !controller.IsGravityEnabled())
+			const bool isWallSliding = GetCurrentPlayerStateID() == PlayerStateID::WallSlide;
+			if (controller.IsOnGround() || !controller.IsGravityEnabled() || isWallSliding)
 			{
 				m_airPeakY = y;
 			}
@@ -295,6 +362,7 @@ namespace app
 			, m_airPeakY(0.0f)
 			, m_dashAirSpeed(0.0f)
 			, m_dashAirDirection(1)
+			, m_wallJumpLockTimer(0.0f)
 		{}
 	}
 }
