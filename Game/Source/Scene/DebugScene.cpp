@@ -108,6 +108,8 @@ namespace app
 		m_gimmickRenderer.Init(app::stage::GimmickRenderer::Config());
 		// ギミックの印（電球マーク・歯車・レール。Assets/shader/gimmickMark.fx）
 		m_gimmickMarkRenderer.Init();
+		// 壁画（奥に残った壁と操作の絵。Assets/shader/mural.fx・Assets/sprite/mural/）
+		m_muralRenderer.Init();
 		// ゴールの門（Assets/modelData/object/ の goal_～.tkm）と、クリアの演出（扉が開く → 丸く閉じるフェード）
 		m_goalGateRenderer.Init();
 		m_clearSequence.Init();
@@ -172,6 +174,7 @@ namespace app
 		editTargets.backgroundRenderer = &m_backgroundRenderer;
 		editTargets.gimmickRenderer = &m_gimmickRenderer;
 		editTargets.gimmickMarkRenderer = &m_gimmickMarkRenderer;
+		editTargets.muralRenderer = &m_muralRenderer;
 		editTargets.clearSequence = &m_clearSequence;
 		editTargets.startSequence = &m_startSequence;
 		editTargets.goalGateRenderer = &m_goalGateRenderer;
@@ -240,6 +243,7 @@ namespace app
 		m_gimmickRenderer.Update(m_stage);
 		m_goalGateRenderer.Update(m_stage, m_clearSequence, deltaTime);
 		m_gimmickMarkRenderer.Update(m_stage, deltaTime);
+		m_muralRenderer.Update(m_stage);
 		m_lightBeamRenderer.Update(m_stage);
 		m_colorLightRenderer.Update(m_stage, deltaTime);
 		// つかんで動かしている間は、プレイヤーを追いかけない（追いかけると、マウスの下のステージの位置がずれ続けてしまうため）
@@ -286,6 +290,7 @@ namespace app
 	void DebugScene::Render(RenderContext& rc)
 	{
 		m_backgroundRenderer.Draw(rc);
+		m_muralRenderer.Draw(rc);
 		m_stageRenderer.Draw(rc);
 		m_gimmickRenderer.Draw(rc);
 		m_goalGateRenderer.Draw(rc);

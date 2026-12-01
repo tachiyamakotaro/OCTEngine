@@ -29,6 +29,7 @@
 #include "Gimmick/MistEmitter.h"
 #include "Gimmick/Rope.h"
 #include "Gimmick/MovingBlock.h"
+#include "Gimmick/Mural.h"
 #include "Gimmick/ShadeBoard.h"
 #include "Gimmick/StageBlock.h"
 #include "Gimmick/SunLight.h"

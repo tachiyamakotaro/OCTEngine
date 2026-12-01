@@ -1,7 +1,6 @@
-{
-	"stage": { "name": "Stage04", "playerStart": [100.0, 0.0], "backMirror": { "enabled": false, "planeZ": 150.0, "position": [-100.0, 0.0], "size": [5600.0, 1100.0] } },
+﻿{
+	"stage": { "name": "Stage04", "playerStart": [-3550.0, 0.0], "backMirror": { "enabled": false, "planeZ": 150.0, "position": [-100.0, 0.0], "size": [5600.0, 1100.0] } },
 	"gimmicks": [
-		{ "type": "StageBlock", "name": "LeftWall", "position": [-200.0, 0.0], "size": [100.0, 982.0] },
 		{ "type": "StageBlock", "name": "Ceiling1", "position": [-200.0, 825.0], "size": [1444.0, 167.0] },
 		{ "type": "StageBlock", "name": "ShutterCap", "position": [3550.0, 1625.0], "size": [60.0, 100.0] },
 		{ "type": "StageBlock", "name": "Ceiling2", "position": [3610.0, 1475.0], "size": [995.0, 249.0] },
@@ -24,6 +23,16 @@
 		{ "type": "StageBlock", "name": "Block9", "position": [3050.0, 1000.0], "size": [200.0, 50.0] },
 		{ "type": "StageBlock", "name": "Block10", "position": [2850.0, 825.0], "size": [200.0, 50.0] },
 		{ "type": "StageBlock", "name": "Block11", "position": [2300.0, 100.0], "size": [203.0, 114.0] },
-		{ "type": "StageBlock", "name": "Block12", "position": [4600.0, 1475.0], "size": [196.0, 405.0] }
+		{ "type": "StageBlock", "name": "Block12", "position": [4600.0, 1475.0], "size": [196.0, 405.0] },
+		{ "type": "StageBlock", "name": "T_LeftWall", "position": [-3800.0, -400.0], "size": [100.0, 1500.0] },
+		{ "type": "StageBlock", "name": "T_Floor1", "position": [-3700.0, -400.0], "size": [1400.0, 400.0] },
+		{ "type": "StageBlock", "name": "T_DashPitFloor", "position": [-2300.0, -500.0], "size": [400.0, 100.0] },
+		{ "type": "StageBlock", "name": "T_Floor2", "position": [-1900.0, -400.0], "size": [1000.0, 400.0] },
+		{ "type": "StageBlock", "name": "T_ShaftHang", "position": [-1300.0, 220.0], "size": [200.0, 780.0] },
+		{ "type": "StageBlock", "name": "T_Cliff", "position": [-900.0, -400.0], "size": [340.0, 920.0] },
+		{ "type": "StageBlock", "name": "T_Step1", "position": [-560.0, -400.0], "size": [180.0, 750.0] },
+		{ "type": "StageBlock", "name": "T_Step2", "position": [-380.0, -400.0], "size": [280.0, 575.0] },
+		{ "type": "StageBlock", "name": "T_Ceiling", "position": [-3800.0, 1000.0], "size": [3600.0, 100.0] },
+		{ "type": "StageBlock", "name": "T_CeilingDrop", "position": [-380.0, 825.0], "size": [180.0, 175.0] }
 	]
 }

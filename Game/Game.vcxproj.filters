@@ -91,6 +91,9 @@
     <Filter Include="Source\Effect">
       <UniqueIdentifier>{d4bfb517-163f-49e3-afa9-93be093b77b5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Stage\Mural">
+      <UniqueIdentifier>{8bfd3354-ca22-4a02-9600-5666c77646dc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -542,6 +545,15 @@
     </ClCompile>
     <ClCompile Include="Source\Effect\MovingEffect.cpp">
       <Filter>Source\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Stage\Gimmick\Mural.cpp">
+      <Filter>Source\Stage\Gimmick</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Stage\Mural\MuralEditor.cpp">
+      <Filter>Source\Stage\Mural</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Stage\Mural\MuralRenderer.cpp">
+      <Filter>Source\Stage\Mural</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1071,6 +1083,18 @@
     </ClInclude>
     <ClInclude Include="Source\Effect\MovingEffect.h">
       <Filter>Source\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Gimmick\Mural.h">
+      <Filter>Source\Stage\Gimmick</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Mural\MuralEditor.h">
+      <Filter>Source\Stage\Mural</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Mural\MuralParameter.h">
+      <Filter>Source\Stage\Mural</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Mural\MuralRenderer.h">
+      <Filter>Source\Stage\Mural</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

@@ -365,6 +365,7 @@
     <ClCompile Include="Source\Stage\Gimmick\MistEmitter.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\MovePath.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\MovingBlock.cpp" />
+    <ClCompile Include="Source\Stage\Gimmick\Mural.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\RectGimmick.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\Rope.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\SolarPanel.cpp" />
@@ -378,6 +379,8 @@
     <ClCompile Include="Source\Stage\LightColor.cpp" />
     <ClCompile Include="Source\Stage\LightTracer.cpp" />
     <ClCompile Include="Source\Stage\MirrorInteractor.cpp" />
+    <ClCompile Include="Source\Stage\Mural\MuralEditor.cpp" />
+    <ClCompile Include="Source\Stage\Mural\MuralRenderer.cpp" />
     <ClCompile Include="Source\Stage\ShadeInteractor.cpp" />
     <ClCompile Include="Source\Stage\Stage.cpp" />
     <ClCompile Include="Source\Stage\StageCatalog.cpp" />
@@ -539,6 +542,7 @@
     <ClInclude Include="Source\Stage\Gimmick\MistEmitter.h" />
     <ClInclude Include="Source\Stage\Gimmick\MovePath.h" />
     <ClInclude Include="Source\Stage\Gimmick\MovingBlock.h" />
+    <ClInclude Include="Source\Stage\Gimmick\Mural.h" />
     <ClInclude Include="Source\Stage\Gimmick\RectGimmick.h" />
     <ClInclude Include="Source\Stage\Gimmick\Rope.h" />
     <ClInclude Include="Source\Stage\Gimmick\SolarPanel.h" />
@@ -553,6 +557,9 @@
     <ClInclude Include="Source\Stage\LightColor.h" />
     <ClInclude Include="Source\Stage\LightTracer.h" />
     <ClInclude Include="Source\Stage\MirrorInteractor.h" />
+    <ClInclude Include="Source\Stage\Mural\MuralEditor.h" />
+    <ClInclude Include="Source\Stage\Mural\MuralParameter.h" />
+    <ClInclude Include="Source\Stage\Mural\MuralRenderer.h" />
     <ClInclude Include="Source\Stage\ShadeInteractor.h" />
     <ClInclude Include="Source\Stage\Stage.h" />
     <ClInclude Include="Source\Stage\StageCatalog.h" />

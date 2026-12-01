@@ -60,6 +60,8 @@ namespace app
 					} },
 				{ "Sun Light", "Sun", [](const math::Vec2& p) { return std::make_unique<SunLight>("", p.x, p.y, 400.0f, -60.0f); } },
 				{ "Shade Board", "Shade", [](const math::Vec2& p) { return std::make_unique<ShadeBoard>("", p.x, p.y, 300.0f, 20.0f); } },
+				// ステージの奥に残った壁と、そこに描かれた操作の絵（見た目だけ）
+				{ "Mural", "Mural", [](const math::Vec2& p) { return std::make_unique<Mural>("", p.x, p.y, 600.0f, 470.0f, nullptr); } },
 			};
 			return REGISTRY;
 		}

@@ -12,6 +12,7 @@
 #include "Source/Render/OutlineEditor.h"
 #include "Source/Sound/GameplaySEEditor.h"
 #include "Source/Stage/GimmickMarkEditor.h"
+#include "Source/Stage/Mural/MuralEditor.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -54,6 +55,7 @@ namespace app
 		class BackgroundRenderer;
 		class GimmickRenderer;
 		class GimmickMarkRenderer;
+		class MuralRenderer;
 	}
 	namespace timer
 	{
@@ -87,6 +89,7 @@ namespace app
 		stage::BackgroundRenderer* backgroundRenderer = nullptr;
 		stage::GimmickRenderer* gimmickRenderer = nullptr;
 		stage::GimmickMarkRenderer* gimmickMarkRenderer = nullptr;
+		stage::MuralRenderer* muralRenderer = nullptr;
 		stage::ClearSequence* clearSequence = nullptr;
 		stage::StartSequence* startSequence = nullptr;
 		stage::GoalGateRenderer* goalGateRenderer = nullptr;
@@ -234,5 +237,7 @@ namespace app
 		/** 「Stage Start」の中身 */
 		stage::StartEditor m_startEditor;
 		stage::BackgroundEditor m_backgroundEditor;
+		/** 「Murals」の中身 */
+		stage::MuralEditor m_muralEditor;
 	};
 }

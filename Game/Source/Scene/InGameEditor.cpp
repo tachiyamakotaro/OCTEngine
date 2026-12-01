@@ -18,6 +18,7 @@
 #include "Source/Stage/Editor/StageDebugOverlay.h"
 #include "Source/Stage/GimmickMarkRenderer.h"
 #include "Source/Stage/GimmickRenderer.h"
+#include "Source/Stage/Mural/MuralRenderer.h"
 #include "Source/Stage/Stage.h"
 #include "Source/Stage/StageCatalog.h"
 #include "Source/Stage/StageRenderer.h"
@@ -211,6 +212,11 @@ namespace app
 		{
 			m_backgroundEditor.Draw(*m_targets.backgroundRenderer);
 		}
+		// ---- 壁画（奥に残った壁と操作の絵。位置と絵はステージエディタで1枚ずつ） ----
+		if (ImGui::CollapsingHeader("Murals"))
+		{
+			m_muralEditor.Draw(*m_targets.muralRenderer);
+		}
 		// ---- 動きの調整 ----
 		if (ImGui::CollapsingHeader("Tuning"))
 		{
@@ -283,7 +289,7 @@ namespace app
 			&& t.mirrorPromptUI != nullptr && t.camera != nullptr && t.eventCamera != nullptr && t.sePlayer != nullptr && t.effectPlayer != nullptr && t.overlay != nullptr
 			&& t.darknessRenderer != nullptr && t.stageRenderer != nullptr && t.backgroundRenderer != nullptr
 			&& t.gimmickRenderer != nullptr
-			&& t.gimmickMarkRenderer != nullptr
+			&& t.gimmickMarkRenderer != nullptr && t.muralRenderer != nullptr
 			&& t.clearSequence != nullptr && t.startSequence != nullptr && t.goalGateRenderer != nullptr && t.irisWipe != nullptr;
 	}
 }

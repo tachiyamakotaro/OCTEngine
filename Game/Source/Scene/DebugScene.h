@@ -19,6 +19,7 @@
 #include "Source/Stage/Editor/StageEditor.h"
 #include "Source/Stage/ColorLightRenderer.h"
 #include "Source/Stage/GimmickMarkRenderer.h"
+#include "Source/Stage/Mural/MuralRenderer.h"
 #include "Source/Stage/GimmickRenderer.h"
 #include "Source/Stage/MirrorInteractor.h"
 #include "Source/Stage/Stage.h"
@@ -180,6 +181,8 @@ namespace app
 		app::stage::GimmickRenderer m_gimmickRenderer;
 		/** ギミックの印（受光器の電球マーク・回せる鏡の歯車・動かせる鏡のレール） */
 		app::stage::GimmickMarkRenderer m_gimmickMarkRenderer;
+		/** 壁画（ステージの奥に残った壁と、そこに描かれた操作の絵） */
+		app::stage::MuralRenderer m_muralRenderer;
 		/** 光の描画（半透明） */
 		app::render::LightBeamRenderer m_lightBeamRenderer;
 		/** 色の光のギミック（色センサー・扉の色の印・色の付いた光源）の描画 */

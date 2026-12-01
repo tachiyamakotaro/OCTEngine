@@ -1,4 +1,4 @@
-{
+﻿{
 	"gimmicks": [
 		{ "type": "EmitRay", "name": "R1_Lamp", "position": [700.0, 824.0], "angleDeg": -90.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
 		{ "type": "LightMirror", "name": "R1_Mirror", "center": [700.0, 375.0], "angleDeg": 0.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 700.0, "railMaxX": 700.0 },
@@ -23,6 +23,10 @@
 		{ "type": "Checkpoint", "name": "Checkpoint3", "position": [4775.0, 950.0], "size": [80.0, 200.0] },
 		{ "type": "EmitRay", "name": "Lamp1", "position": [6025.0, 1873.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
 		{ "type": "LightMirror", "name": "Mirror7", "center": [6025.0, 1300.0], "angleDeg": 0.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 1300.0, "railMaxX": 1300.0 },
-		{ "type": "IceBlock", "name": "IceWall3", "position": [6450.0, 1250.0], "size": [80.0, 626.0], "kind": "Melt", "isCameraFocus": false, "meltTime": 0.5, "cellSize": 10.0, "heatRadius": 40.0, "heatGrowSpeed": 30.0, "maxHeatRadius": 150.0, "vanishTime": 3.0, "afterglowTime": 0.8, "coolTime": 1.5, "passWidth": 60.0, "passHeight": 130.0 }
+		{ "type": "IceBlock", "name": "IceWall3", "position": [6450.0, 1250.0], "size": [80.0, 626.0], "kind": "Melt", "isCameraFocus": false, "meltTime": 0.5, "cellSize": 10.0, "heatRadius": 40.0, "heatGrowSpeed": 30.0, "maxHeatRadius": 150.0, "vanishTime": 3.0, "afterglowTime": 0.8, "coolTime": 1.5, "passWidth": 60.0, "passHeight": 130.0 },
+		{ "type": "Mural", "name": "T_DashMural", "position": [-3430.0, 0.0], "size": [600.0, 470.0], "texture": "Assets/sprite/mural/mural_dash.dds" },
+		{ "type": "WarpZone", "name": "T_DashPitWarp", "position": [-2300.0, -400.0], "size": [400.0, 250.0], "destination": [-3000.0, 0.0], "disabledBySignal": "" },
+		{ "type": "Mural", "name": "T_WallJumpMural", "position": [-1900.0, 0.0], "size": [600.0, 470.0], "texture": "Assets/sprite/mural/mural_walljump.dds" },
+		{ "type": "Checkpoint", "name": "T_Checkpoint", "position": [60.0, 0.0], "size": [80.0, 200.0] }
 	]
 }
