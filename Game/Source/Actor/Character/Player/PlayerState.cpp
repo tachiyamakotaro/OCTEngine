@@ -395,7 +395,10 @@ namespace app
 			// 壁の方を向く（壁ジャンプは、この向きと逆へ跳ぶ）
 			const int wallDirection = GetCommand().moveX > 0.0f ? 1 : -1;
 			GetPlayer().SetFacing(wallDirection);
-			PlayAnimation(static_cast<int>(PlayerAnimation::WallSlide));
+			// 右向きと左向きでは、カメラから見える体の側が逆になる。
+			// どちらでも顔がカメラ側に見えるように、左右反転したアニメーションを使い分ける
+			const PlayerAnimation animation = wallDirection > 0 ? PlayerAnimation::WallSlideRight : PlayerAnimation::WallSlideLeft;
+			PlayAnimation(static_cast<int>(animation));
 		}
 
 

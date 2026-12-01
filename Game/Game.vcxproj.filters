@@ -88,6 +88,9 @@
     <Filter Include="Source\UI\Animation">
       <UniqueIdentifier>{4c808e5c-11bd-4110-85c5-89ba69ace8e1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Effect">
+      <UniqueIdentifier>{d4bfb517-163f-49e3-afa9-93be093b77b5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -527,6 +530,18 @@
     </ClCompile>
     <ClCompile Include="Source\UI\Animation\UIAnimation.cpp">
       <Filter>Source\UI\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Effect\EffectList.cpp">
+      <Filter>Source\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Effect\GameplayEffectEditor.cpp">
+      <Filter>Source\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Effect\GameplayEffectPlayer.cpp">
+      <Filter>Source\Effect</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Effect\MovingEffect.cpp">
+      <Filter>Source\Effect</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1044,6 +1059,18 @@
     </ClInclude>
     <ClInclude Include="Source\UI\Animation\UIAnimationPreset.h">
       <Filter>Source\UI\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Effect\EffectList.h">
+      <Filter>Source\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Effect\GameplayEffectEditor.h">
+      <Filter>Source\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Effect\GameplayEffectPlayer.h">
+      <Filter>Source\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Effect\MovingEffect.h">
+      <Filter>Source\Effect</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

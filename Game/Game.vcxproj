@@ -290,6 +290,10 @@
     <ClCompile Include="Source\Camera\GameCamera.cpp" />
     <ClCompile Include="Source\Core\Fade.cpp" />
     <ClCompile Include="Source\Core\IrisWipe.cpp" />
+    <ClCompile Include="Source\Effect\EffectList.cpp" />
+    <ClCompile Include="Source\Effect\GameplayEffectEditor.cpp" />
+    <ClCompile Include="Source\Effect\GameplayEffectPlayer.cpp" />
+    <ClCompile Include="Source\Effect\MovingEffect.cpp" />
     <ClCompile Include="Source\Input\GamePadInputDevice.cpp" />
     <ClCompile Include="Source\Physics\MirroredCollisionWorld.cpp" />
     <ClCompile Include="Source\Physics\SimpleCollisionWorld.cpp" />
@@ -449,6 +453,10 @@
     <ClInclude Include="Source\Core\Math\MathUtil.h" />
     <ClInclude Include="Source\Core\Math\Rect.h" />
     <ClInclude Include="Source\Core\Math\Vec2.h" />
+    <ClInclude Include="Source\Effect\EffectList.h" />
+    <ClInclude Include="Source\Effect\GameplayEffectEditor.h" />
+    <ClInclude Include="Source\Effect\GameplayEffectPlayer.h" />
+    <ClInclude Include="Source\Effect\MovingEffect.h" />
     <ClInclude Include="Source\Input\GamePadInputDevice.h" />
     <ClInclude Include="Source\Input\IInputDevice.h" />
     <ClInclude Include="Source\Physics\ICollisionWorld.h" />
