@@ -175,7 +175,7 @@ namespace app
 			}
 			// 足元の少し後ろに、表の形を順番に使って1つ出す
 			const PuffShape& shape = DASH_TRAIL_DUST[m_trailDustCount % DASH_TRAIL_DUST_COUNT];
-			PlayPuff(player.GetWorldPosition(), -player.GetFacing(), dashTrailDustScale, shape, dashDustMotion);
+			PlayPuff(player.GetWorldPosition(), -player.GetFacing(), dashTrailDustScale, shape, dashTrailDustMotion);
 			++m_trailDustCount;
 		}
 
@@ -209,18 +209,20 @@ namespace app
 			const Vector3 position(origin.x + offsetX, origin.y + offsetY, origin.z + shape.depth);
 
 			// 広がる向き：基準の位置から煙への向き（基準の位置にある煙は、上へだけ上がる）
+			// それに、決めた向きへ流れる速さ（driftSpeed）と、上がる速さ（riseSpeed）を足す
 			const float length = std::sqrt(offsetX * offsetX + offsetY * offsetY);
 			const float spreadX = length > 0.001f ? offsetX / length : 0.0f;
 			const float spreadY = length > 0.001f ? offsetY / length : 0.0f;
 
 			MovingEffectMotion motion;
 			motion.velocity = Vector3(
-				spreadX * motionSetting.spreadSpeed,
+				spreadX * motionSetting.spreadSpeed + motionSetting.driftSpeed * static_cast<float>(direction),
 				spreadY * motionSetting.spreadSpeed + motionSetting.riseSpeed,
 				0.0f);
 			motion.slowDown = motionSetting.slowDown;
 			motion.growScaleRate = motionSetting.growScaleRate;
 			motion.growTime = motionSetting.growTime;
+			motion.constantVelocity = Vector3(0.0f, motionSetting.floatSpeed, 0.0f);
 
 			// MovingEffect は煙が消えると自分で DeleteGO される
 			MovingEffect* puff = NewGO<MovingEffect>(0);

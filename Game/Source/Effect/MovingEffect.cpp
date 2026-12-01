@@ -34,10 +34,11 @@ namespace app
 			const float deltaTime = g_gameTime->GetFrameDeltaTime();
 			m_time += deltaTime;
 
-			// 動く：速さはだんだん落ちて止まる（ぱっと広がって、ふわっと止まる）
-			m_position.x += m_velocity.x * deltaTime;
-			m_position.y += m_velocity.y * deltaTime;
-			m_position.z += m_velocity.z * deltaTime;
+			// 動く：出た瞬間の速さはだんだん落ちて止まる（ぱっと広がって、ふわっと止まる）
+			// ずっと同じ速さ（constantVelocity）は止まらない（ゆっくり立ち昇り続ける）
+			m_position.x += (m_velocity.x + m_motion.constantVelocity.x) * deltaTime;
+			m_position.y += (m_velocity.y + m_motion.constantVelocity.y) * deltaTime;
+			m_position.z += (m_velocity.z + m_motion.constantVelocity.z) * deltaTime;
 			const float keep = std::exp(-m_motion.slowDown * deltaTime);
 			m_velocity.x *= keep;
 			m_velocity.y *= keep;

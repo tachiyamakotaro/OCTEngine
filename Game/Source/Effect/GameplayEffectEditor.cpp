@@ -21,6 +21,7 @@ namespace app
 			DrawDust(effectPlayer);
 			ImGui::Separator();
 			DrawMotion("Dash Dust Motion", effectPlayer.dashDustMotion);
+			DrawMotion("Dash Trail Dust Motion", effectPlayer.dashTrailDustMotion);
 			DrawMotion("Wall Kick Dust Motion", effectPlayer.wallKickDustMotion);
 			ImGui::Text("Puffs: %d", effectPlayer.GetPuffCount());
 			ImGui::PopID();
@@ -50,8 +51,12 @@ namespace app
 			}
 			ImGui::DragFloat("Spread Speed", &motion.spreadSpeed, 1.0f, 0.0f, 1000.0f, "%.0f");
 			ImGui::SetItemTooltip("How fast each puff moves outward from where it was made. 0 = stays.\nDistance is about Speed / Slow Down.");
+			ImGui::DragFloat("Drift Speed", &motion.driftSpeed, 1.0f, 0.0f, 1000.0f, "%.0f");
+			ImGui::SetItemTooltip("How fast every puff flows the same way (backward for dash dust). 0 = no flow.");
 			ImGui::DragFloat("Rise Speed", &motion.riseSpeed, 1.0f, 0.0f, 1000.0f, "%.0f");
 			ImGui::SetItemTooltip("How fast each puff rises. 0 = stays.");
+			ImGui::DragFloat("Float Speed", &motion.floatSpeed, 0.5f, 0.0f, 500.0f, "%.1f");
+			ImGui::SetItemTooltip("Keeps rising at this speed until the puff fades (about 2 s). 0 = no.");
 			ImGui::DragFloat("Slow Down", &motion.slowDown, 0.05f, 0.1f, 20.0f, "%.2f");
 			ImGui::SetItemTooltip("How quickly the puffs stop moving. Larger = stops sooner.");
 			ImGui::DragFloat("Grow Scale", &motion.growScaleRate, 0.01f, 0.1f, 5.0f, "x%.2f");

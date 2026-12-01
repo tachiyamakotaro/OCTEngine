@@ -31,6 +31,11 @@ namespace app
 			float growScaleRate = 1.0f;
 			/** 大きくなるのにかける時間（秒。はじめは早く、だんだんゆっくり大きくなる） */
 			float growTime = 0.5f;
+			/**
+			 * @brief ずっと同じ速さで動き続ける速さ（遅くならない）
+			 * @details 煙がゆっくり立ち昇り続ける・風に流され続ける、のように使う。velocity とは別に毎フレーム足す
+			 */
+			Vector3 constantVelocity;
 		};
 
 

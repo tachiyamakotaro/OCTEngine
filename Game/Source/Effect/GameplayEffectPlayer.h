@@ -50,9 +50,10 @@ namespace app
 
 		/**
 		 * @brief 煙の動き方の調整値（MovingEffect に渡す動き方の、もとになる値）
-		 * @details 煙は、出た所（基準の位置）から外へ spreadSpeed で広がり、riseSpeed で上がり、
-		 *          だんだん止まりながら growTime 秒で growScaleRate 倍の大きさになる。
-		 *          広がらない・大きくならない煙にしたいときは、spreadSpeed と riseSpeed を 0、growScaleRate を 1 にする
+		 * @details 煙は、出た所（基準の位置）から外へ spreadSpeed で広がり、決めた向き（ダッシュなら後ろ）へ driftSpeed で流れ、
+		 *          riseSpeed で上がり、だんだん止まりながら growTime 秒で growScaleRate 倍の大きさになる。
+		 *          広がらない・大きくならない煙にしたいときは、spreadSpeed・driftSpeed・riseSpeed を 0、growScaleRate を 1 にする
+		 * @note 値は { spreadSpeed, riseSpeed, slowDown, growScaleRate, growTime, driftSpeed, floatSpeed } の順で書く
 		 */
 		struct DustMotionSetting
 		{
@@ -66,6 +67,16 @@ namespace app
 			float growScaleRate = 1.0f;
 			/** 煙が大きくなるのにかける時間（秒） */
 			float growTime = 0.6f;
+			/**
+			 * @brief 決めた向き（PuffShape::forward の向き。ダッシュなら後ろ）へ流れる速さ
+			 * @details spreadSpeed（出た所から外へ）と違い、煙の位置に関係なく、みんな同じ向きへ流れる（後ろになびく）
+			 */
+			float driftSpeed = 0.0f;
+			/**
+			 * @brief ゆっくり立ち昇り続ける速さ（ほかの速さと違って止まらない。煙が消えるまで上がり続ける）
+			 * @details 煙は約 2 秒で消えるので、上がる高さはおよそ この値 × 2
+			 */
+			float floatSpeed = 0.0f;
 		};
 
 
@@ -92,8 +103,10 @@ namespace app
 			float wallKickDustHeight = 25.0f;
 
 			// 煙の動き
-			/** ダッシュの煙（ダッシュになった瞬間・ダッシュ中）：横と上へ広がりながら大きくなる（見やすくするため） */
+			/** ダッシュになった瞬間の煙：横と上へ広がりながら大きくなる（見やすくするため） */
 			DustMotionSetting dashDustMotion = { 150.0f, 90.0f, 3.0f, 1.8f, 0.6f };
+			/** ダッシュ中の小さな煙：後ろへなびきながら、少しずつ立ち昇る（ぱっと上がりすぎないように） */
+			DustMotionSetting dashTrailDustMotion = { 0.0f, 20.0f, 2.5f, 1.6f, 0.6f, 160.0f, 15.0f };
 			/** 壁ジャンプの煙：その場で出るだけ（広がらない・大きくならない。広げると散らかって見えるため） */
 			DustMotionSetting wallKickDustMotion = { 0.0f, 0.0f, 3.0f, 1.0f, 0.6f };
 
