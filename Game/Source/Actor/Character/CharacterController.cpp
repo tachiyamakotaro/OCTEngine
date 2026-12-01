@@ -4,6 +4,7 @@
  */
 #include "stdafx.h"
 #include "CharacterController.h"
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include "Source/Physics/ICollisionWorld.h"
@@ -23,6 +24,8 @@ namespace app
 			constexpr float MAX_STEP_RATIO = 0.45f;
 			/** 1フレームの最大分割数 */
 			constexpr int MAX_SUB_STEPS = 16;
+			/** 体の高さ以上の壁か調べるとき、積んだブロックの間のすき間をこの大きさまでは無視する */
+			constexpr float WALL_GAP_TOLERANCE = 1.0f;
 		}
 
 
@@ -253,23 +256,31 @@ namespace app
 				return;
 			}
 
-			const math::Rect body = GetBounds();
-
 			// 足元のすぐ下を調べる
 			// 上昇中は接地していない扱い（ジャンプした瞬間に地面判定が残らないように）
 			m_isOnGround = (m_velocity.y <= 0.0f) && m_collisionWorld->AnyOverlap(GetGroundProbe());
 
-			// 左右の壁（上下を少し削って、床や天井を壁と誤判定しないようにする）
-			const math::Rect rightProbe{
-				{ body.max.x, body.min.y + CONTACT_PROBE },
-				{ body.max.x + CONTACT_PROBE, body.max.y - CONTACT_PROBE }
-			};
-			const math::Rect leftProbe{
+			// 左右の壁
+			m_isTouchingWallRight = m_collisionWorld->AnyOverlap(GetWallProbe(1));
+			m_isTouchingWallLeft = m_collisionWorld->AnyOverlap(GetWallProbe(-1));
+		}
+
+
+		math::Rect CharacterController::GetWallProbe(const int direction) const
+		{
+			// 上下を少し削って、床や天井を壁と誤判定しないようにする
+			const math::Rect body = GetBounds();
+			if (direction > 0)
+			{
+				return {
+					{ body.max.x, body.min.y + CONTACT_PROBE },
+					{ body.max.x + CONTACT_PROBE, body.max.y - CONTACT_PROBE }
+				};
+			}
+			return {
 				{ body.min.x - CONTACT_PROBE, body.min.y + CONTACT_PROBE },
 				{ body.min.x, body.max.y - CONTACT_PROBE }
 			};
-			m_isTouchingWallRight = m_collisionWorld->AnyOverlap(rightProbe);
-			m_isTouchingWallLeft = m_collisionWorld->AnyOverlap(leftProbe);
 		}
 
 
@@ -415,6 +426,44 @@ namespace app
 				{ frontX + 0.5f, m_position.y }
 			};
 			return m_collisionWorld->AnyOverlap(probe);
+		}
+
+
+		bool CharacterController::IsTouchingTallWall(const int direction) const
+		{
+			if (m_collisionWorld == nullptr || !IsTouchingWall(direction))
+			{
+				return false;
+			}
+
+			// 体の横に重なっている壁を全部取り出す
+			const math::Rect probe = GetWallProbe(direction);
+			std::vector<math::Rect> walls;
+			m_collisionWorld->QueryOverlap(probe, walls);
+
+			// 下にある壁から順に、どこまでふさがっているかをつないでいく
+			std::sort(walls.begin(), walls.end(),
+				[](const math::Rect& a, const math::Rect& b) { return a.min.y < b.min.y; });
+
+			float coveredY = probe.min.y;
+			for (const math::Rect& wall : walls)
+			{
+				// ふさがっている所の上にすき間がある（途中で壁が途切れている）
+				if (wall.min.y > coveredY + WALL_GAP_TOLERANCE)
+				{
+					return false;
+				}
+				if (wall.max.y > coveredY)
+				{
+					coveredY = wall.max.y;
+				}
+				// 頭までふさがった
+				if (coveredY >= probe.max.y)
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 

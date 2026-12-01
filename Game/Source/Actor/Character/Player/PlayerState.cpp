@@ -422,6 +422,12 @@ namespace app
 
 		int PlayerWallSlideState::CheckTransition()
 		{
+			// 崖に手が届けば、ずり落ちより崖つかまりを先にする
+			// （つかみ直しの待ち時間が終わったときや、つかみボタンを押したときにつかめるように）
+			if (m_machine->WantsToGrabLedge() && m_machine->TryFindLedge())
+			{
+				return ToID(PlayerStateID::LedgeHang);
+			}
 			// 着地（ずり落ちている間は落下距離を数えないので、HardLand にはならない）
 			if (GetController().IsOnGround())
 			{

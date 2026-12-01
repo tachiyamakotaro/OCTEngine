@@ -107,6 +107,13 @@ namespace app
 			 */
 			inline bool IsTouchingWall(const int direction) const { return direction > 0 ? m_isTouchingWallRight : m_isTouchingWallLeft; }
 			/**
+			 * @brief 体の高さ以上の壁に接しているか（足元から頭まで、すき間なく壁にふさがれているか）
+			 * @details 小さなブロックを積んだ壁も、すき間がなければ1枚の壁として扱う。
+			 *          ひざの高さの段差や、てっぺんが頭より下の壁では false になる。
+			 * @param direction 右なら 1、左なら -1
+			 */
+			bool IsTouchingTallWall(int direction) const;
+			/**
 			 * @brief このフレームで、動いてきた地形に押し出されたか
 			 * @details 下から昇ってきた動く足場・閉じてきた扉・体の位置に出た光の足場など、地形の方が体にめり込んできたとき
 			 */
@@ -187,6 +194,8 @@ namespace app
 			void UpdateContacts();
 			/** 足元のすぐ下の薄い箱（接地の判定と、乗っている動く床を探すのに使う） */
 			math::Rect GetGroundProbe() const;
+			/** 体の横のすぐ外側の細い箱（壁の判定に使う。上下を少し削って、床や天井を壁と誤判定しないようにする） */
+			math::Rect GetWallProbe(int direction) const;
 			/** つかんだ角のすぐ内側の小さな箱（つかんでいる動く床を探すのに使う） */
 			math::Rect GetLedgeProbe() const;
 			/** つかんだ角が動く床なら、動いた分だけ一緒に動く。角がなくなっていたら手を離す */
