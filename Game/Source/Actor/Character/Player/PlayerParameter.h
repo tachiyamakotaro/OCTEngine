@@ -84,7 +84,7 @@ namespace app
 			 * @details 探検家の女の子の Player_Run.tka は、進む速さ 約470 で足の動きと合う（modelScale 4.75 のとき）。
 			 *          「470 × この値」が runSpeed に近いほど、足がすべって見えない（runSpeed 400 なら 約0.85）
 			 */
-			float runAnimationSpeed = 0.85f;
+			float runAnimationSpeed = 1.50f;
 			// ユニティちゃん … コメントアウト（run.tka は元の速さのまま使う）
 			//float runAnimationSpeed = 1.0f;
 
