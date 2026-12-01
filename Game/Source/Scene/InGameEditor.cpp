@@ -6,7 +6,6 @@
 #include "InGameEditor.h"
 
 #include "imgui.h"
-#include "MistEffectParameter.h"
 #include "Source/Actor/Character/Player/Player.h"
 #include "Source/Camera/EventCamera.h"
 #include "Source/Camera/GameCamera.h"
@@ -14,7 +13,7 @@
 #include "Source/Stage/Goal/ClearSequence.h"
 #include "Source/Stage/Goal/GoalGateRenderer.h"
 #include "Source/Render/DarknessRenderer.h"
-#include "Source/Render/MirrorGlass.h"
+#include "Source/Effect/GameplayEffectPlayer.h"
 #include "Source/Sound/GameplaySEPlayer.h"
 #include "Source/Stage/Editor/StageDebugOverlay.h"
 #include "Source/Stage/GimmickMarkRenderer.h"
@@ -65,7 +64,7 @@ namespace app
 		InGameEditorRequest request = DrawStage(status);
 		request.isRestart = request.isRestart || isRestart;
 		DrawFeatureEditors();
-		DrawDisplay(status);
+		DrawDisplay();
 
 		ImGui::End();
 		return request;
@@ -85,7 +84,7 @@ namespace app
 		m_playerEditor.DrawStatus(*m_targets.player);
 
 		const bool isRestart = ImGui::Button("Restart (F5)");
-		ImGui::SetItemTooltip("Keep the stage layout. Reset players, doors, lights and mist. Respawn at the last checkpoint.");
+		ImGui::SetItemTooltip("Keep the stage layout. Reset players, doors, lights and ice. Respawn at the last checkpoint.");
 		return isRestart;
 	}
 
@@ -242,26 +241,21 @@ namespace app
 		{
 			m_seEditor.Draw(*m_targets.sePlayer);
 		}
+		// ---- エフェクト（プレイヤーの動きの土ぼこり） ----
+		if (ImGui::CollapsingHeader("Effect"))
+		{
+			m_effectEditor.Draw(*m_targets.effectPlayer);
+		}
 	}
 
 
-	void InGameEditor::DrawDisplay(const InGameStatus& status)
+	void InGameEditor::DrawDisplay()
 	{
 		if (!ImGui::CollapsingHeader("Display", ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			return;
 		}
 		m_targets.overlay->DrawSettingsUI();
-		if (ImGui::TreeNode("Mist Effect"))
-		{
-			DrawMistEffect(status);
-			ImGui::TreePop();
-		}
-		if (ImGui::TreeNode("Mirror Glass"))
-		{
-			m_mirrorGlassEditor.Draw(*m_targets.mirrorGlass);
-			ImGui::TreePop();
-		}
 		if (ImGui::TreeNode("Darkness"))
 		{
 			m_darknessEditor.Draw(*m_targets.darknessRenderer);
@@ -273,35 +267,12 @@ namespace app
 	}
 
 
-	void InGameEditor::DrawMistEffect(const InGameStatus& status)
-	{
-		MistEffectParameter& mist = *m_targets.mistEffect;
-		ImGui::Checkbox("Enabled", &mist.isEnabled);
-		ImGui::DragFloat("Puff Scale", &mist.puffScale, 0.5f, 1.0f, 500.0f, "%.1f");
-		ImGui::DragFloat("Puff Interval", &mist.puffInterval, 0.01f, 0.02f, 2.0f, "%.2f s");
-		ImGui::DragFloat("Puff Band", &mist.puffBand, 5.0f, 0.0f, 2000.0f, "%.0f");
-		ImGui::SetItemTooltip("Puffs appear between the mist front and this height above it.");
-		ImGui::DragFloat("Puff Depth", &mist.puffDepth, 5.0f, 0.0f, 1000.0f, "%.0f");
-		ImGui::SliderFloat("Fill Rate", &mist.fillRate, 0.0f, 1.0f, "%.2f");
-		ImGui::SetItemTooltip("Chance of an extra puff above the mist front (so the mist stays in the room).");
-		ImGui::DragFloat("Reveal Puff Rate", &mist.dewPuffScaleRate, 0.01f, 0.0f, 3.0f, "%.2f");
-		ImGui::Text("Puffs played: %d", status.mistPuffCount);
-	}
-
-
 	void InGameEditor::DrawStageView()
 	{
 		stage::StageRenderer::Config& stageConfig = m_targets.stageRenderer->GetConfig();
 		ImGui::DragFloat("Floor Depth", &stageConfig.depth, 5.0f, 10.0f, 5000.0f, "%.0f");
 		ImGui::DragFloat("Stone Texture Size", &stageConfig.stoneTextureWorldSize, 5.0f, 25.0f, 2000.0f, "%.0f");
 		ImGui::SetItemTooltip("World length of one rock.DDS tile on the stage blocks. Smaller = smaller stones.");
-		ImGui::Checkbox("Gimmick Reflection", &m_targets.gimmickRenderer->GetConfig().isDrawReflection);
-		ImGui::SetItemTooltip("Keep the Back Mirror's Plane Z at half of this so the mirror sits at the back edge of the floor.");
-		stage::BackMirror& backMirror = m_targets.stage->GetBackMirror();
-		ImGui::Checkbox("Back Mirror", &backMirror.isEnabled);
-		ImGui::SameLine();
-		ImGui::SetNextItemWidth(120.0f);
-		ImGui::DragFloat("Plane Z", &backMirror.planeZ, 1.0f, -5000.0f, 5000.0f, "%.0f");
 	}
 
 
@@ -309,10 +280,10 @@ namespace app
 	{
 		const InGameEditTargets& t = m_targets;
 		return t.player != nullptr && t.stage != nullptr && t.stageTimer != nullptr && t.timerUI != nullptr
-			&& t.mirrorPromptUI != nullptr && t.camera != nullptr && t.eventCamera != nullptr && t.sePlayer != nullptr && t.overlay != nullptr
-			&& t.mirrorGlass != nullptr && t.darknessRenderer != nullptr && t.stageRenderer != nullptr && t.backgroundRenderer != nullptr
+			&& t.mirrorPromptUI != nullptr && t.camera != nullptr && t.eventCamera != nullptr && t.sePlayer != nullptr && t.effectPlayer != nullptr && t.overlay != nullptr
+			&& t.darknessRenderer != nullptr && t.stageRenderer != nullptr && t.backgroundRenderer != nullptr
 			&& t.gimmickRenderer != nullptr
-			&& t.gimmickMarkRenderer != nullptr && t.mistEffect != nullptr
+			&& t.gimmickMarkRenderer != nullptr
 			&& t.clearSequence != nullptr && t.startSequence != nullptr && t.goalGateRenderer != nullptr && t.irisWipe != nullptr;
 	}
 }

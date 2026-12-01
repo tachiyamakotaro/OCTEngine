@@ -162,7 +162,7 @@ namespace app
 			const int backDirection = -player.GetFacing();
 			for (const PuffShape& shape : DASH_DUST)
 			{
-				PlayPuff(player.GetWorldPosition(), backDirection, dashDustScale, shape);
+				PlayPuff(player.GetWorldPosition(), backDirection, dashDustScale, shape, dashDustMotion);
 			}
 		}
 
@@ -175,7 +175,7 @@ namespace app
 			}
 			// 足元の少し後ろに、表の形を順番に使って1つ出す
 			const PuffShape& shape = DASH_TRAIL_DUST[m_trailDustCount % DASH_TRAIL_DUST_COUNT];
-			PlayPuff(player.GetWorldPosition(), -player.GetFacing(), dashTrailDustScale, shape);
+			PlayPuff(player.GetWorldPosition(), -player.GetFacing(), dashTrailDustScale, shape, dashDustMotion);
 			++m_trailDustCount;
 		}
 
@@ -196,12 +196,13 @@ namespace app
 			// 壁から離れる方（跳ぶ方）へ並べる
 			for (const PuffShape& shape : WALL_KICK_DUST)
 			{
-				PlayPuff(kickPoint, -wallDirection, wallKickDustScale, shape);
+				PlayPuff(kickPoint, -wallDirection, wallKickDustScale, shape, wallKickDustMotion);
 			}
 		}
 
 
-		void GameplayEffectPlayer::PlayPuff(const Vector3& origin, const int direction, const float baseScale, const PuffShape& shape)
+		void GameplayEffectPlayer::PlayPuff(const Vector3& origin, const int direction, const float baseScale, const PuffShape& shape,
+			const DustMotionSetting& motionSetting)
 		{
 			const float offsetX = shape.forward * static_cast<float>(direction);
 			const float offsetY = shape.up;
@@ -214,12 +215,12 @@ namespace app
 
 			MovingEffectMotion motion;
 			motion.velocity = Vector3(
-				spreadX * dustSpreadSpeed,
-				spreadY * dustSpreadSpeed + dustRiseSpeed,
+				spreadX * motionSetting.spreadSpeed,
+				spreadY * motionSetting.spreadSpeed + motionSetting.riseSpeed,
 				0.0f);
-			motion.slowDown = dustSlowDown;
-			motion.growScaleRate = dustGrowScaleRate;
-			motion.growTime = dustGrowTime;
+			motion.slowDown = motionSetting.slowDown;
+			motion.growScaleRate = motionSetting.growScaleRate;
+			motion.growTime = motionSetting.growTime;
 
 			// MovingEffect は煙が消えると自分で DeleteGO される
 			MovingEffect* puff = NewGO<MovingEffect>(0);

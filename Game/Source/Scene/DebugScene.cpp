@@ -12,6 +12,7 @@
 #include "Source/Camera/CameraStageBounds.h"
 #include "Source/Core/Math/MathUtil.h"
 #include "Source/Core/DebugUI.h"
+#include "Source/Effect/EffectList.h"
 #include "Source/PlayLog/PlayLog.h"
 #include "Source/Save/SaveData.h"
 #include "Source/Scene/SceneManager.h"
@@ -32,12 +33,8 @@ namespace
 	/** 死んでからリスタートするまでの時間 */
 	constexpr float RESTART_DELAY = 2.0f;
 
-	/** 霧のエフェクトの番号（EffectEngine::ResistEffect と EffectEmitter::Init で同じ番号を使う） */
-	constexpr int MIST_EFFECT_NUMBER = 0;
-	/** 霧のエフェクトのファイル（テクスチャは Assets/effect/Texture/Smoke.png を読む） */
-	const char16_t* const MIST_EFFECT_PATH = u"Assets/effect/Mist.efk";
-	/** 氷が溶けきったときに出す湯気の大きさ（霧の煙に対する割合） */
-	constexpr float ICE_STEAM_PUFF_RATE = 0.6f;
+	/** 氷が溶けきったときに出す湯気の大きさ（Mist.efk の煙。大きさ 1 で幅 10 ほど） */
+	constexpr float ICE_STEAM_PUFF_SCALE = 24.0f;
 
 	/**
 	 * 次のステージ・リザルトへ移るときのフェードの時間
@@ -63,11 +60,6 @@ namespace app
 		, m_stageMessages()
 		, m_respawnName()
 		, m_stageBodies()
-		, m_mistEffect()
-		, m_mistPuffTimers()
-		, m_ventPositions()
-		, m_random(12345u)
-		, m_mistPuffCount(0)
 		, m_deadTimer(0.0f)
 		, m_isCleared(false)
 		, m_warpCount(0)
@@ -93,8 +85,8 @@ namespace app
 		// BGM
 		SoundManager::Get().PlayBGM(enSoundKind_InGame);
 
-		// 霧のエフェクトを読み込んでおく（EffectEmitter::Init より先に必要）
-		EffectEngine::GetInstance()->ResistEffect(MIST_EFFECT_NUMBER, MIST_EFFECT_PATH);
+		// 煙のエフェクトを読み込んでおく（EffectEmitter::Init より先に必要。番号とファイルは EffectList）
+		app::effect::Load(app::effect::EffectID::Smoke);
 
 		// 地形の描画（石積みの遺跡。Box.tkm + rock.DDS で、UV はワールド座標から作る：Assets/shader/stage.fx）
 		app::stage::StageRenderer::Config rendererConfig;
@@ -124,21 +116,15 @@ namespace app
 		m_startSequence.Init();
 		// 色の光のギミック（色センサー・扉の色の印・色の付いた光源）
 		m_colorLightRenderer.Init(app::stage::ColorLightRenderer::Config());
-		m_colorGlassRenderer.Init(app::stage::ColorGlassRenderer::Config());
-		// 虫眼鏡のギミック（虫眼鏡・草・ロープ・吊るされた板）と、集まる光・炎
-		m_fireRenderer.Init(app::stage::FireGimmickRenderer::Config());
-		// 鏡の境目の半透明ガラス（Assets/shader/mirrorGlass.fx）
-		m_mirrorGlass.Init();
 		// モデルで描くようになったので、デバッグ表示は当たり判定の枠とキャラクターだけにする（Display で切り替えられる）
 		m_overlay.isFillBlocks = false;
 		m_overlay.isDrawGimmicks = false;
 		m_overlay.isDrawLight = false;
 
-		// プレイヤー（奥の鏡に映った姿も描けるようにしておく）
+		// プレイヤー
 		m_player.SetInputDevice(&m_inputDevice);
 		m_player.SetCollisionWorld(&m_stage);
 		m_player.SetPosition(m_playerStartPosition);
-		m_player.EnableReflection();
 
 		// NewGO していないので、Start は自分で呼ぶ（モデルの読み込みとステートマシンの準備）
 		m_player.Start();
@@ -149,6 +135,8 @@ namespace app
 
 		// SE：今の状態を覚えておく（ここからの変化で鳴らす）
 		m_sePlayer.Reset(m_stage, m_player);
+		// エフェクト：SE と同じく、今の状態を覚えておく（ここからの変化で出す）
+		m_effectPlayer.Reset(m_player);
 
 		// カメラ（投影の設定。ズームなどの値は CameraParameter.h）
 		m_gameCamera.Init(g_camera3D);
@@ -177,14 +165,13 @@ namespace app
 		editTargets.camera = &m_gameCamera;
 		editTargets.eventCamera = &m_eventCamera;
 		editTargets.sePlayer = &m_sePlayer;
+		editTargets.effectPlayer = &m_effectPlayer;
 		editTargets.overlay = &m_overlay;
-		editTargets.mirrorGlass = &m_mirrorGlass;
 		editTargets.darknessRenderer = &m_darknessRenderer;
 		editTargets.stageRenderer = &m_stageRenderer;
 		editTargets.backgroundRenderer = &m_backgroundRenderer;
 		editTargets.gimmickRenderer = &m_gimmickRenderer;
 		editTargets.gimmickMarkRenderer = &m_gimmickMarkRenderer;
-		editTargets.mistEffect = &m_mistEffect;
 		editTargets.clearSequence = &m_clearSequence;
 		editTargets.startSequence = &m_startSequence;
 		editTargets.goalGateRenderer = &m_goalGateRenderer;
@@ -207,8 +194,8 @@ namespace app
 		}
 		ApplyTuning();
 
-		// 順番が大事：ステージ（スイッチ・光・扉・足場・霧）→ プレイヤー → 反射鏡の操作
-		// スイッチは前のフレームのプレイヤーの位置で踏んだか調べる
+		// 順番が大事：ステージ（光・扉・氷・足場）→ プレイヤー → 反射鏡の操作
+		// ギミック（暗がりの足場・動く足場・手前の壁）は、前のフレームのプレイヤーの位置を見る
 		m_stageBodies.clear();
 		m_stageBodies.push_back(m_player.GetController().GetBounds());
 		// カメラがギミックに寄っている間は、寄っているギミックだけ動かし、ほかのギミックとプレイヤーは止める（引き始めたら全部動く）
@@ -232,10 +219,11 @@ namespace app
 			UpdateWarpAndGoal();
 			UpdateCheckpoint();
 		}
-		UpdateStageEvents(deltaTime);
-		UpdateFireEffects(deltaTime);
+		UpdateStageEvents();
 		// SE：ステージ・プレイヤー・鏡の操作が全部終わってから、変化を見て鳴らす
 		m_sePlayer.Update(deltaTime, m_stage, m_player, m_mirrorInteractor);
+		// エフェクト：SE と同じく、プレイヤーの変化を見て出す
+		m_effectPlayer.Update(deltaTime, m_player);
 		// カメラの演出：ギミックを解いた場面を見つけたら寄る（SE と同じく、全部の更新が終わってから変化を見る）
 		// 寄るのはステージエディタで「Camera Focus」にしたギミックだけ
 		m_cameraEventDetector.Update(m_stage, m_eventCamera);
@@ -254,8 +242,6 @@ namespace app
 		m_gimmickMarkRenderer.Update(m_stage, deltaTime);
 		m_lightBeamRenderer.Update(m_stage);
 		m_colorLightRenderer.Update(m_stage, deltaTime);
-		m_colorGlassRenderer.Update(m_stage);
-		m_fireRenderer.Update(m_stage, deltaTime);
 		// つかんで動かしている間は、プレイヤーを追いかけない（追いかけると、マウスの下のステージの位置がずれ続けてしまうため）
 		// 代わりに、マウスを画面の端に近づけたときだけカメラを動かす
 		if (m_isDraggingPlayer)
@@ -266,8 +252,6 @@ namespace app
 		{
 			UpdateCamera(deltaTime, false);
 		}
-		// ガラスはカメラの位置を使うので、カメラを動かしたあとに更新する
-		m_mirrorGlass.Update(m_stage.GetBackMirror(), deltaTime);
 		// 背景も見えている所だけ置くので、カメラを動かしたあとに更新する
 		m_backgroundRenderer.Update(m_stage, *g_camera3D, m_gameCamera.GetParameter().isOrtho, deltaTime);
 		{
@@ -276,10 +260,10 @@ namespace app
 			m_darknessRenderer.Update(m_stage, (body.min + body.max) * 0.5f, m_gameCamera.GetParameter().isOrtho);
 		}
 		// 反射鏡のインタラクト表示（鏡の位置を画面の位置に変えるので、鏡の操作とカメラを動かしたあとに更新する）
-		// ・日よけ板が近いときは B が板のほうに使われるので、鏡の B は出さない
 		// ・ゴールしたあと・時間切れの間・デバッグでプレイヤーをつかんでいる間は出さない
+		// ・B で鏡をつかむのを止める物（日よけ板）は使っていないので、いつもつかめる（canGrab = true）
 		m_mirrorPromptUI.Update(m_stage, m_mirrorInteractor, m_player,
-			m_shadeInteractor.GetFocusedIndex() < 0,
+			true,
 			!m_isCleared && !m_stageTimer.IsTimeUp() && !m_isDraggingPlayer,
 			deltaTime);
 		{
@@ -306,21 +290,15 @@ namespace app
 		m_gimmickRenderer.Draw(rc);
 		m_goalGateRenderer.Draw(rc);
 		m_gimmickMarkRenderer.Draw(rc);
-		m_fireRenderer.DrawOpaque(rc);
 		m_colorLightRenderer.DrawOpaque(rc);
 		m_player.Render(rc);
-		// 半透明のガラスは、ほかのモデルを全部登録したあとに登録する（エンジンは登録した順に描く）
-		m_mirrorGlass.Draw(rc);
+		// 半透明の物は、ほかのモデルを全部登録したあとに登録する（エンジンは登録した順に描く）
 		// 色センサーの窓・扉の色の印（半透明）
 		m_colorLightRenderer.DrawTranslucent(rc);
-		// 色ガラス（半透明）
-		m_colorGlassRenderer.Draw(rc);
 		// 暗がり（半透明。光より先に登録して、暗がりの中でも光の筋が見えるようにする）
 		m_darknessRenderer.Draw(rc);
 		// 光（半透明。最後に登録する）
 		m_lightBeamRenderer.Draw(rc);
-		// 集まる光・炎（半透明）
-		m_fireRenderer.DrawTranslucent(rc);
 		// 暗い部屋の手前の壁（半透明。中の光や炎も隠したいので、3D の一番最後に登録する）
 		m_darknessRenderer.DrawFrontWalls(rc);
 		// 反射鏡のインタラクト表示（2D の画像は 3D のあとに描かれる。時間制限の表示より下に出す）
@@ -418,9 +396,8 @@ namespace app
 		{
 			m_stage.ResetRuntimeState();
 		}
-		// 鏡・日よけ板をつかんでいたら離す（鏡の向き・板の位置はそのまま）
+		// 鏡をつかんでいたら離す（鏡の向きはそのまま）
 		m_mirrorInteractor.Reset();
-		m_shadeInteractor.Reset();
 
 		m_player.SetPosition(m_respawnPosition);
 		m_player.SetFacing(1);
@@ -446,6 +423,8 @@ namespace app
 		// SE：仕掛けを戻したぶんの音（扉が閉じた・受光器が消えた）は鳴らさずに覚え直して、再開の音だけ鳴らす
 		m_sePlayer.Reset(m_stage, m_player);
 		m_sePlayer.Play(enSoundKind_PlayerRespawn);
+		// エフェクト：今の状態を覚え直す（リスタートでステートが変わっても出さない）
+		m_effectPlayer.Reset(m_player);
 	}
 
 
@@ -490,9 +469,8 @@ namespace app
 		// 体の位置（コントローラー）と見た目の位置の両方を動かす。速度はそのままなので走り続ける
 		m_player.GetController().SetPosition(destination);
 		m_player.SetPosition(destination);
-		// 鏡や日よけ板を引きずっていたら離す
+		// 鏡を引きずっていたら離す
 		m_mirrorInteractor.Reset();
-		m_shadeInteractor.Reset();
 		UpdateCamera(0.0f, true);
 	}
 
@@ -536,13 +514,12 @@ namespace app
 			{
 				return;
 			}
-			// つかむ（鏡や日よけ板を引きずっていたら離す）
+			// つかむ（鏡を引きずっていたら離す）
 			m_isDraggingPlayer = true;
 			m_dragGrabOffset = m_player.GetPosition() - mouseWorld;
 			// カメラは今プレイヤーを見ているので、そこから動かし始める
 			m_dragCameraTarget = m_player.GetPosition();
 			m_mirrorInteractor.Reset();
-			m_shadeInteractor.Reset();
 		}
 
 		if (!canDrag)
@@ -614,7 +591,6 @@ namespace app
 		m_player.SetupCharacter();
 		m_player.GetPlayerController().SetEnabled(true);
 		m_mirrorInteractor.Reset();
-		m_shadeInteractor.Reset();
 		m_deadTimer = 0.0f;
 		UpdateCamera(0.0f, true);
 	}
@@ -664,120 +640,30 @@ namespace app
 	}
 
 
-	void DebugScene::UpdateStageEvents(const float deltaTime)
+	void DebugScene::UpdateStageEvents()
 	{
-		// ---- 氷が溶けきった瞬間：湯気（霧の煙を小さくした物）を出す ----
+		// ---- 氷が溶けきった瞬間：湯気（煙を小さくした物）を出す ----
 		for (const app::stage::IceBlock& ice : m_stage.GetGimmicks().View<app::stage::IceBlock>())
 		{
 			if (ice.isMeltedThisFrame)
 			{
 				const app::math::Vec2 bottom((ice.rect.min.x + ice.rect.max.x) * 0.5f, ice.rect.min.y);
-				PlayMistPuff(Vector3(bottom.x, bottom.y + 20.0f, 0.0f), m_mistEffect.puffScale * ICE_STEAM_PUFF_RATE);
+				PlaySmokePuff(Vector3(bottom.x, bottom.y + 20.0f, 0.0f), ICE_STEAM_PUFF_SCALE);
 			}
-		}
-
-		if (!m_mistEffect.isEnabled)
-		{
-			return;
-		}
-
-		// ---- 霧：吹いている間、吹き出し口ごとに煙を出し続ける ----
-		// Mist.efk は「横に広がりながら薄れていく煙」（約2秒で消える）なので、
-		// 霧の先端あたりに少しずつ重ねて出すと、霧の層が天井から下りてくるように見える
-		const auto mists = m_stage.GetGimmicks().View<app::stage::MistEmitter>();
-		m_mistPuffTimers.resize(mists.size(), 0.0f);
-		size_t i = 0;
-		for (const app::stage::MistEmitter& mist : mists)
-		{
-			const size_t index = i++;
-			// 吹き出した瞬間にすぐ出す
-			if (mist.isFiredThisFrame)
-			{
-				m_mistPuffTimers[index] = 0.0f;
-			}
-			// 吹いている間だけ出す（吹き終わったら、出ている煙が自然に消えて霧が晴れる）
-			if (!mist.hasFired || mist.timer > mist.duration)
-			{
-				continue;
-			}
-			m_mistPuffTimers[index] -= deltaTime;
-			if (m_mistPuffTimers[index] > 0.0f)
-			{
-				continue;
-			}
-			m_mistPuffTimers[index] += app::math::Max(m_mistEffect.puffInterval, 0.02f);
-
-			const float frontY = mist.GetFrontY();
-			m_stage.GetMistVentPositions(mist, m_ventPositions);
-			const float pitch = m_ventPositions.size() > 1 ? m_ventPositions[1].x - m_ventPositions[0].x : mist.rect.Width();
-			for (const app::math::Vec2& vent : m_ventPositions)
-			{
-				// ① 霧の先端：先端から上へ band の間に出す（下りてくる霧の層）。横は吹き出し口の間隔の半分までずらす
-				{
-					const float top = app::math::Min(vent.y, frontY + m_mistEffect.puffBand);
-					const float y = frontY + (top - frontY) * Random01();
-					const float x = vent.x + RandomSigned() * pitch * 0.5f;
-					PlayMistPuff(Vector3(x, y, RandomSigned() * m_mistEffect.puffDepth), m_mistEffect.puffScale);
-				}
-				// ② 霧が通ったあと：先端より上（天井まで）のどこかに出す（部屋に霧がたまっていく）
-				if (Random01() < m_mistEffect.fillRate && vent.y - frontY > m_mistEffect.puffBand)
-				{
-					const float y = frontY + m_mistEffect.puffBand + (vent.y - frontY - m_mistEffect.puffBand) * Random01();
-					const float x = mist.rect.min.x + mist.rect.Width() * Random01();
-					PlayMistPuff(Vector3(x, y, RandomSigned() * m_mistEffect.puffDepth), m_mistEffect.puffScale);
-				}
-			}
-		}
-
-		// ---- 透明の足場が見えた瞬間：足場に霧がまとわりつく小さな煙を出す ----
-		for (const app::stage::InvisibleFloor& platform : m_stage.GetGimmicks().View<app::stage::InvisibleFloor>())
-		{
-			if (!platform.isRevealedThisFrame)
-			{
-				continue;
-			}
-			const app::math::Vec2 center((platform.rect.min.x + platform.rect.max.x) * 0.5f, platform.rect.max.y);
-			PlayMistPuff(Vector3(center.x, center.y, 0.0f), m_mistEffect.puffScale * m_mistEffect.dewPuffScaleRate);
 		}
 	}
 
 
-	void DebugScene::PlayMistPuff(const Vector3& position, const float scale)
+	void DebugScene::PlaySmokePuff(const Vector3& position, const float scale)
 	{
 		// EffectEmitter は再生が終わると自分で DeleteGO される
-		auto play = [&](const Vector3& at)
-			{
-				EffectEmitter* effect = NewGO<EffectEmitter>(0);
-				effect->Init(MIST_EFFECT_NUMBER);
-				effect->SetPosition(at);
-				effect->SetScale(Vector3(scale, scale, scale));
-				effect->Play();
-				// 再生した瞬間に位置と大きさを反映する（しないと最初の1フレームだけ原点に出る）
-				effect->Update();
-				++m_mistPuffCount;
-			};
-		play(position);
-
-		// 奥の鏡に映った煙（煙は板ポリゴンがカメラを向くので、位置を鏡の奥に移すだけでよい）
-		const app::stage::BackMirror& backMirror = m_stage.GetBackMirror();
-		if (backMirror.isEnabled && m_gimmickRenderer.GetConfig().isDrawReflection)
-		{
-			play(Vector3(position.x, position.y, backMirror.ReflectZ(position.z)));
-		}
-	}
-
-
-	float DebugScene::RandomSigned()
-	{
-		std::uniform_real_distribution<float> distribution(-1.0f, 1.0f);
-		return distribution(m_random);
-	}
-
-
-	float DebugScene::Random01()
-	{
-		std::uniform_real_distribution<float> distribution(0.0f, 1.0f);
-		return distribution(m_random);
+		EffectEmitter* effect = NewGO<EffectEmitter>(0);
+		effect->Init(app::effect::ToNumber(app::effect::EffectID::Smoke));
+		effect->SetPosition(position);
+		effect->SetScale(Vector3(scale, scale, scale));
+		effect->Play();
+		// 再生した瞬間に位置と大きさを反映する（しないと最初の1フレームだけ原点に出る）
+		effect->Update();
 	}
 
 
@@ -855,7 +741,7 @@ namespace app
 			if (m_timeUpTimer >= app::timer::TIME_UP_WAIT)
 			{
 				// ステージを JSON から読み直して、攻略前の状態に戻す
-				// （ResetRuntimeState だけでは、プレイヤーが回した鏡の向き・動かした日よけ板の位置が戻らないため）
+				// （ResetRuntimeState だけでは、プレイヤーが回した・動かした鏡が戻らないため）
 				// 読めなかったとき（JSON の書き間違いなど）は今のステージのままで、下の RestartPlayers が仕掛けだけ戻す
 				LoadStage();
 				m_respawnPosition = m_playerStartPosition;
@@ -910,11 +796,6 @@ namespace app
 
 	void DebugScene::UpdatePlayerActions(const bool isDebugUI)
 	{
-		{
-			// 奥の鏡に映る姿（エディタで鏡を動かしても追従するよう毎フレーム渡す）
-			const app::stage::BackMirror& backMirror = m_stage.GetBackMirror();
-			m_player.SetReflectionPlane(backMirror.isEnabled, backMirror.planeZ);
-		}
 		m_player.Update();
 		// デバッグ用：マウスでプレイヤーを動かす（プレイヤーの更新のあとに位置を上書きする）
 		if (isDebugUI)
@@ -925,24 +806,10 @@ namespace app
 		{
 			m_isDraggingPlayer = false;
 		}
-		// 日よけ板と反射鏡は同じボタン（B）でつかむので、同時につかまないようにする
-		// ・反射鏡を引きずっている間は、日よけ板をつかまない
-		// ・日よけ板を引きずっている間は、反射鏡を操作しない（Reset で「回した」などの印も消しておく）
-		m_shadeInteractor.Update(m_stage, m_player, !m_mirrorInteractor.IsDragging());
-		if (m_shadeInteractor.IsDragging())
-		{
-			m_mirrorInteractor.Reset();
-		}
-		else
-		{
-			m_mirrorInteractor.Update(m_stage, m_player);
-		}
-		// プレイヤーのアニメーション用：物をつかんでいるか・鏡を回したか（次のフレームのステートで使う）
-		if (m_shadeInteractor.IsDragging())
-		{
-			m_player.SetGrabbing(true, m_shadeInteractor.GetDragOffsetX());
-		}
-		else if (m_mirrorInteractor.IsDragging())
+		// 反射鏡の操作（回す・引きずる）
+		m_mirrorInteractor.Update(m_stage, m_player);
+		// プレイヤーのアニメーション用：鏡をつかんでいるか・鏡を回したか（次のフレームのステートで使う）
+		if (m_mirrorInteractor.IsDragging())
 		{
 			m_player.SetGrabbing(true, m_mirrorInteractor.GetDragOffsetX());
 		}
@@ -967,7 +834,7 @@ namespace app
 		}
 		m_isCameraLocking = isLocking;
 
-		// 寄り始めた：動けなくする（コントローラーを止めると、鏡や日よけ板もつかめなくなる）
+		// 寄り始めた：動けなくする（コントローラーを止めると、鏡もつかめなくなる）
 		if (isLocking)
 		{
 			m_player.GetPlayerController().SetEnabled(false);
@@ -1083,7 +950,6 @@ namespace app
 		status.respawn.position = m_respawnPosition;
 		status.startPosition = m_playerStartPosition;
 		status.warpCount = m_warpCount;
-		status.mistPuffCount = m_mistPuffCount;
 		status.stageMessages = &m_stageMessages;
 		return status;
 	}
@@ -1128,87 +994,6 @@ namespace app
 		if (request.isRestart)
 		{
 			RestartPlayers();
-		}
-	}
-
-
-	void DebugScene::UpdateFireEffects(const float deltaTime)
-	{
-		// 虫眼鏡で燃やす物の煙と音。煙は霧と同じ Mist.efk を小さくして使う
-		// 音は今ある SE の仮使い（火がつく = 霧の吹き出し、板が落ちた = 高い所からの着地）
-		constexpr float SMOKE_START_HEAT = 0.15f;	// これより温まったら煙を出し始める
-		constexpr float BURNING_PUFF_INTERVAL = 0.15f;	// 燃えている間に煙を出す間隔
-		constexpr float SMOKE_Z = -20.0f;			// 煙を出す奥行き（物の少し手前）
-		const float puffScale = m_mistEffect.puffScale;
-
-		auto puff = [&](const app::math::Vec2& at, const float scale)
-			{
-				if (m_mistEffect.isEnabled)
-				{
-					PlayMistPuff(Vector3(at.x, at.y, SMOKE_Z), scale);
-				}
-			};
-
-		const auto burnables = m_stage.GetGimmicks().View<app::stage::BurnableGimmick>();
-		m_firePuffTimers.resize(burnables.size(), 0.0f);
-		size_t index = 0;
-		for (const app::stage::BurnableGimmick& burnable : burnables)
-		{
-			float& timer = m_firePuffTimers[index++];
-			if (burnable.isIgnitedThisFrame)
-			{
-				m_sePlayer.Play(enSoundKind_MistBurst);
-				timer = 0.0f;
-			}
-			if (burnable.isBurntThisFrame)
-			{
-				// 燃え尽きた瞬間：元の範囲に煙をまとめて出す
-				for (int n = 0; n < 3; ++n)
-				{
-					const app::math::Rect& r = burnable.rect;
-					puff({ r.min.x + r.Width() * Random01(), r.min.y + r.Height() * Random01() }, puffScale * 0.5f);
-				}
-				continue;
-			}
-			if (burnable.isBurnt || (!burnable.isBurning && burnable.heat <= SMOKE_START_HEAT))
-			{
-				timer = 0.0f;
-				continue;
-			}
-
-			timer -= deltaTime;
-			if (timer > 0.0f)
-			{
-				continue;
-			}
-			if (burnable.isBurning)
-			{
-				// 燃えている：今の形の上の辺から煙が立ちのぼる
-				timer += BURNING_PUFF_INTERVAL;
-				const app::math::Rect r = burnable.GetCurrentRect();
-				puff({ r.min.x + r.Width() * Random01(), r.max.y }, puffScale * 0.35f);
-			}
-			else
-			{
-				// 温まっている：焦点から細い煙。熱いほど多く・大きく
-				timer += app::math::Lerp(0.5f, 0.15f, burnable.heat);
-				puff(burnable.heatPoint, puffScale * (0.1f + 0.2f * burnable.heat));
-			}
-		}
-
-		// 吊るされた板が落ちて乗った瞬間：下の辺に土ぼこり
-		for (const app::stage::HangingBlock& block : m_stage.GetGimmicks().View<app::stage::HangingBlock>())
-		{
-			if (!block.isLandedThisFrame)
-			{
-				continue;
-			}
-			m_sePlayer.Play(enSoundKind_PlayerHardLand);
-			const app::math::Rect r = block.GetCurrentRect();
-			for (int n = 0; n < 5; ++n)
-			{
-				puff({ r.min.x + r.Width() * (static_cast<float>(n) + 0.5f) / 5.0f, r.min.y }, puffScale * 0.3f);
-			}
 		}
 	}
 }

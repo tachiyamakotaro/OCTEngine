@@ -11,26 +11,21 @@
 #include "Source/Input/GamePadInputDevice.h"
 #include "Source/Render/DarknessRenderer.h"
 #include "Source/Render/LightBeamRenderer.h"
-#include "Source/Render/MirrorGlass.h"
 #include "Source/Scene/IScene.h"
 #include "Source/Scene/InGameEditor.h"
-#include "Source/Scene/MistEffectParameter.h"
+#include "Source/Effect/GameplayEffectPlayer.h"
 #include "Source/Sound/GameplaySEPlayer.h"
 #include "Source/Stage/Editor/StageDebugOverlay.h"
 #include "Source/Stage/Editor/StageEditor.h"
 #include "Source/Stage/ColorLightRenderer.h"
-#include "Source/Stage/ColorGlassRenderer.h"
-#include "Source/Stage/FireGimmickRenderer.h"
 #include "Source/Stage/GimmickMarkRenderer.h"
 #include "Source/Stage/GimmickRenderer.h"
 #include "Source/Stage/MirrorInteractor.h"
-#include "Source/Stage/ShadeInteractor.h"
 #include "Source/Stage/Stage.h"
 #include "Source/Stage/StageRenderer.h"
 #include "Source/Timer/StageTimer.h"
 #include "Source/UI/MirrorPromptUI.h"
 #include "Source/UI/TimerUI.h"
-#include <random>
 #include <string>
 #include <vector>
 
@@ -42,19 +37,17 @@
  /**
   * @brief インゲームのシーン（ステージ1つ分のプレイ）
   * @details 持ち物
-  *          ・Stage            … 地形・光・扉・光の足場・スイッチ・霧・鏡の足場・チェックポイント・奥の鏡
-  *          ・Player           … プレイヤー（奥の鏡に映った姿も一緒に描く）
+  *          ・Stage            … 地形・光・扉・氷・動く足場・暗がり・色の光・チェックポイント・ゴール
+  *          ・Player           … プレイヤー
   *          ・MirrorInteractor … 反射鏡の回転・移動
   *          ・BackgroundRenderer… ステージの奥の背景（遺跡の回廊・柱の松明）と、ステージの外の黒い塗りつぶし
-  *          ・StageRenderer    … 地形をモデル（Box.tkm）で描く（鏡に映った床も）
-  *          ・GimmickRenderer  … 扉・受光器・光の足場・光源・反射鏡・鏡の枠をモデルで描く
+  *          ・StageRenderer    … 地形をモデル（Box.tkm）で描く
+  *          ・GimmickRenderer  … 扉・受光器・光源・反射鏡・氷・動く足場などをモデルで描く
   *          ・LightBeamRenderer… 光源から出る光を半透明で描く（Assets/shader/lightBeam.fx）
-  *          ・FireGimmickRenderer… 虫眼鏡・草・ロープ・吊るされた板と、集まる光・炎を描く（煙と音は UpdateFireEffects）
-  *          ・MirrorGlass      … 本物の世界と鏡の中の世界の境目（奥の鏡の面）に置く、ステージ全体ほどの半透明のガラス
-  *          ・霧のエフェクト   … 霧が吹いている間、Effekseer の煙（Assets/effect/Mist.efk）を霧の先端あたりに出し続ける
   *          ・StageDebugOverlay… 当たり判定などを画面に重ねて描く（デバッグ用）
   *          ・StageEditor      … ImGui のステージエディタ（F1 で開閉）
   *          ・GameplaySEPlayer … プレイヤーの動き・ダメージ・ギミックの SE（ワープ・ゴールなどはこのシーンから鳴らす）
+  *          ・GameplayEffectPlayer … プレイヤーの動きのエフェクト（ダッシュ・壁ジャンプの土ぼこり）。SE と同じく変化を見て出す
   *          ・StageTimer       … 時間制限（残り時間を数える。制限時間は StageCatalog.h の表）
   *          ・TimerUI          … 時間制限の表示（画面の上の真ん中。時間切れで TIME UP）
   *          ・MirrorPromptUI   … 反射鏡の近くで出すボタンの表示（回転できる鏡は LB / RB、動かせる鏡は B）
@@ -101,7 +94,7 @@ namespace app
 		void ChangeStage(int index);
 		/**
 		 * @brief プレイヤーを最後に触れたチェックポイントから再開させる
-		 * @param isResetGimmicks true  … 扉・光・霧などの仕掛けも最初に戻す（F5・Warp ボタン・時間切れ）
+		 * @param isResetGimmicks true  … 扉・光・氷などの仕掛けも最初に戻す（F5・Warp ボタン・時間切れ）
 		 *                        false … 仕掛けは今の状態のまま（落下死などで死んだとき）
 		 */
 		void RestartPlayers(bool isResetGimmicks = true);
@@ -131,20 +124,14 @@ namespace app
 		 * @brief デバッグ用：プレイヤーをつかんでいる間のカメラ（マウスを画面の端に近づけると、その向きへカメラが動く）
 		 */
 		void UpdateDragCamera(float deltaTime);
-		/** ステージで起きた出来事（霧が吹いている・鏡の足場が見えた）に合わせてエフェクトを出す */
-		void UpdateStageEvents(float deltaTime);
+		/** ステージで起きた出来事（氷が溶けきった）に合わせてエフェクトを出す */
+		void UpdateStageEvents();
 		/**
-		 * @brief 霧の煙を1つ出す（奥の鏡があれば鏡に映った煙も出す）
+		 * @brief 煙を1つ出す（Mist.efk。氷の湯気）
 		 * @param position 位置（XY平面 + 奥行き z）
 		 * @param scale 大きさ
 		 */
-		void PlayMistPuff(const Vector3& position, float scale);
-		/** 虫眼鏡で燃やす物の煙と音（温まっている・燃えている・燃え尽きた・板が落ちた） */
-		void UpdateFireEffects(float deltaTime);
-		/** -1〜1 の乱数 */
-		float RandomSigned();
-		/** 0〜1 の乱数 */
-		float Random01();
+		void PlaySmokePuff(const Vector3& position, float scale);
 		/** 死亡・落下を見てリスタートする */
 		void UpdateRestart(float deltaTime);
 		/** 時間制限を進めて、時間切れなら TIME UP を出し、少し待ってステージを最初からやり直す */
@@ -160,7 +147,7 @@ namespace app
 		/** カメラの演出で寄っている間はプレイヤーを動けなくし、引き始めたら動けるように戻す */
 		void UpdateCameraLock();
 		/**
-		 * @brief プレイヤーと、プレイヤーが動かす物（反射鏡・日よけ板）を更新する
+		 * @brief プレイヤーと、プレイヤーが動かす物（反射鏡）を更新する
 		 * @details カメラがギミックに寄っている間は呼ばない（プレイヤーはその場で止まる）
 		 */
 		void UpdatePlayerActions(bool isDebugUI);
@@ -185,8 +172,6 @@ namespace app
 		app::actor::Player m_player;
 		/** 反射鏡の操作 */
 		app::stage::MirrorInteractor m_mirrorInteractor;
-		/** 日よけ板の操作 */
-		app::stage::ShadeInteractor m_shadeInteractor;
 		/** ステージの奥の背景の描画 */
 		app::stage::BackgroundRenderer m_backgroundRenderer;
 		/** 地形の描画 */
@@ -195,16 +180,10 @@ namespace app
 		app::stage::GimmickRenderer m_gimmickRenderer;
 		/** ギミックの印（受光器の電球マーク・回せる鏡の歯車・動かせる鏡のレール） */
 		app::stage::GimmickMarkRenderer m_gimmickMarkRenderer;
-		/** 鏡の境目の半透明ガラス */
-		app::render::MirrorGlass m_mirrorGlass;
 		/** 光の描画（半透明） */
 		app::render::LightBeamRenderer m_lightBeamRenderer;
 		/** 色の光のギミック（色センサー・扉の色の印・色の付いた光源）の描画 */
 		app::stage::ColorLightRenderer m_colorLightRenderer;
-		/** 色ガラスの描画 */
-		app::stage::ColorGlassRenderer m_colorGlassRenderer;
-		/** 虫眼鏡のギミックと、集まる光・炎の描画 */
-		app::stage::FireGimmickRenderer m_fireRenderer;
 		/** 暗がりの描画（半透明。光の前に描く） */
 		app::render::DarknessRenderer m_darknessRenderer;
 		/** デバッグ表示 */
@@ -213,6 +192,8 @@ namespace app
 		app::stage::StageEditor m_stageEditor;
 		/** インゲームの SE */
 		app::GameplaySEPlayer m_sePlayer;
+		/** インゲームのエフェクト（プレイヤーの動きの土ぼこり） */
+		app::effect::GameplayEffectPlayer m_effectPlayer;
 		/** 時間制限 */
 		app::timer::StageTimer m_stageTimer;
 		/** 時間制限の表示 */
@@ -236,22 +217,8 @@ namespace app
 		std::vector<std::string> m_stageMessages;
 		/** 最後に触れたチェックポイントの名前（表示用。なければ空） */
 		std::string m_respawnName;
-		/** スイッチを踏める体（毎フレーム使い回す入れ物） */
+		/** ギミックが見るプレイヤーの体（暗がりの足場・動く足場・手前の壁が使う。毎フレーム使い回す入れ物） */
 		std::vector<app::math::Rect> m_stageBodies;
-
-		// ---- 霧のエフェクト ----
-		/** 霧のエフェクトの調整値 */
-		app::MistEffectParameter m_mistEffect;
-		/** 霧の装置ごとの、次に煙を出すまでの時間 */
-		std::vector<float> m_mistPuffTimers;
-		/** 霧の吹き出し口の位置（使い回す入れ物） */
-		std::vector<app::math::Vec2> m_ventPositions;
-		/** 煙の位置をばらつかせる乱数 */
-		std::mt19937 m_random;
-		/** 出した煙の数（確認用） */
-		int m_mistPuffCount;
-		/** 燃える物ごとの、次に煙を出すまでの時間 */
-		std::vector<float> m_firePuffTimers;
 
 		/** カメラ（追従・全体表示・投影の設定） */
 		app::camera::GameCamera m_gameCamera;

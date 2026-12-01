@@ -9,7 +9,8 @@
  *          ・ダッシュになった瞬間（Run → Dash）：足元から後ろへ、土ぼこりがぶわっと広がる
  *          ・ダッシュ中（Dash の間）            ：足元の少し後ろに、小さな煙を一定の間隔で出し続ける
  *          ・壁ジャンプ（WallSlide → Jump）     ：蹴った所から、土ぼこりが壁に沿って飛び散る
- *          煙1つ1つは MovingEffect で、出た所から外へ広がりながら上がり、少しずつ大きくなる。
+ *          煙1つ1つは MovingEffect。動き方はダッシュと壁ジャンプで別々（dashDustMotion / wallKickDustMotion）。
+ *          ダッシュの煙は出た所から外へ広がりながら上がり、少しずつ大きくなる。壁ジャンプの煙はその場で出るだけ。
  *          煙の並べ方（形）は GameplayEffectPlayer.cpp の DASH_DUST / DASH_TRAIL_DUST / WALL_KICK_DUST の表。
  *
  *          使い方（DebugScene）… GameplaySEPlayer と同じ所で呼ぶ
@@ -48,6 +49,27 @@ namespace app
 
 
 		/**
+		 * @brief 煙の動き方の調整値（MovingEffect に渡す動き方の、もとになる値）
+		 * @details 煙は、出た所（基準の位置）から外へ spreadSpeed で広がり、riseSpeed で上がり、
+		 *          だんだん止まりながら growTime 秒で growScaleRate 倍の大きさになる。
+		 *          広がらない・大きくならない煙にしたいときは、spreadSpeed と riseSpeed を 0、growScaleRate を 1 にする
+		 */
+		struct DustMotionSetting
+		{
+			/** 煙が広がる速さ（出た所から外へ） */
+			float spreadSpeed = 0.0f;
+			/** 煙が上がる速さ */
+			float riseSpeed = 0.0f;
+			/** 煙の速さの落ち方（1 秒あたり。大きいほどすぐ止まる。広がる距離はおよそ 速さ ÷ この値） */
+			float slowDown = 3.0f;
+			/** 煙が最後に何倍の大きさになるか（1 で変わらない） */
+			float growScaleRate = 1.0f;
+			/** 煙が大きくなるのにかける時間（秒） */
+			float growTime = 0.6f;
+		};
+
+
+		/**
 		 * @brief インゲームのエフェクトを出す
 		 */
 		class GameplayEffectPlayer
@@ -69,17 +91,11 @@ namespace app
 			/** 壁ジャンプの土ぼこりを出す高さ（足元から。蹴った足のあたり） */
 			float wallKickDustHeight = 25.0f;
 
-			// 煙の動き（MovingEffect。上の煙すべて）
-			/** 煙が広がる速さ（出た所から外へ。壁ジャンプでは壁に沿って上下にも広がる） */
-			float dustSpreadSpeed = 150.0f;
-			/** 煙が上がる速さ */
-			float dustRiseSpeed = 90.0f;
-			/** 煙の速さの落ち方（1 秒あたり。大きいほどすぐ止まる。広がる距離はおよそ 速さ ÷ この値） */
-			float dustSlowDown = 3.0f;
-			/** 煙が最後に何倍の大きさになるか */
-			float dustGrowScaleRate = 1.8f;
-			/** 煙が大きくなるのにかける時間（秒） */
-			float dustGrowTime = 0.6f;
+			// 煙の動き
+			/** ダッシュの煙（ダッシュになった瞬間・ダッシュ中）：横と上へ広がりながら大きくなる（見やすくするため） */
+			DustMotionSetting dashDustMotion = { 150.0f, 90.0f, 3.0f, 1.8f, 0.6f };
+			/** 壁ジャンプの煙：その場で出るだけ（広がらない・大きくならない。広げると散らかって見えるため） */
+			DustMotionSetting wallKickDustMotion = { 0.0f, 0.0f, 3.0f, 1.0f, 0.6f };
 
 		public:
 			/**
@@ -119,12 +135,13 @@ namespace app
 			void PlayWallKickDust(const actor::Player& player);
 
 			/**
-			 * @brief 煙を1つ、形のとおりにずらして出す（出た所から外へ広がりながら上がる）
+			 * @brief 煙を1つ、形のとおりにずらして出す
 			 * @param origin 基準の位置
 			 * @param direction 形の forward の向き（右 1 / 左 -1）
 			 * @param baseScale 基準の大きさ
+			 * @param motion 動き方（広がる・上がる・大きくなる）
 			 */
-			void PlayPuff(const Vector3& origin, int direction, float baseScale, const PuffShape& shape);
+			void PlayPuff(const Vector3& origin, int direction, float baseScale, const PuffShape& shape, const DustMotionSetting& motion);
 
 		private:
 			/** 前のフレームのステート（PlayerStateID。まだ覚えていなければ -1） */

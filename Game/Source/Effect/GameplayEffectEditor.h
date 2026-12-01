@@ -10,6 +10,7 @@ namespace app
 	namespace effect
 	{
 		class GameplayEffectPlayer;
+		struct DustMotionSetting;
 
 
 		/**
@@ -30,8 +31,8 @@ namespace app
 		private:
 			/** 土ぼこりの大きさ・間隔・高さ */
 			void DrawDust(GameplayEffectPlayer& effectPlayer);
-			/** 煙の動き（広がる・上がる・止まる・大きくなる） */
-			void DrawMotion(GameplayEffectPlayer& effectPlayer);
+			/** 煙の動き（広がる・上がる・止まる・大きくなる）。label は ImGui の見出し */
+			void DrawMotion(const char* label, DustMotionSetting& motion);
 		};
 	}
 }

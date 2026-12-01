@@ -6,9 +6,9 @@
 #include "Source/Stage/Goal/GoalEditor.h"
 #include "Source/Stage/Start/StartEditor.h"
 #include "Source/Core/Math/Vec2.h"
+#include "Source/Effect/GameplayEffectEditor.h"
 #include "Source/Render/BloomEditor.h"
 #include "Source/Render/DarknessEditor.h"
-#include "Source/Render/MirrorGlassEditor.h"
 #include "Source/Render/OutlineEditor.h"
 #include "Source/Sound/GameplaySEEditor.h"
 #include "Source/Stage/GimmickMarkEditor.h"
@@ -24,7 +24,10 @@
 namespace app
 {
 	class GameplaySEPlayer;
-	struct MistEffectParameter;
+	namespace effect
+	{
+		class GameplayEffectPlayer;
+	}
 
 	namespace actor
 	{
@@ -41,7 +44,6 @@ namespace app
 	}
 	namespace render
 	{
-		class MirrorGlass;
 		class DarknessRenderer;
 	}
 	namespace stage
@@ -78,14 +80,13 @@ namespace app
 		camera::GameCamera* camera = nullptr;
 		camera::EventCamera* eventCamera = nullptr;
 		GameplaySEPlayer* sePlayer = nullptr;
+		effect::GameplayEffectPlayer* effectPlayer = nullptr;
 		stage::StageDebugOverlay* overlay = nullptr;
-		render::MirrorGlass* mirrorGlass = nullptr;
 		render::DarknessRenderer* darknessRenderer = nullptr;
 		stage::StageRenderer* stageRenderer = nullptr;
 		stage::BackgroundRenderer* backgroundRenderer = nullptr;
 		stage::GimmickRenderer* gimmickRenderer = nullptr;
 		stage::GimmickMarkRenderer* gimmickMarkRenderer = nullptr;
-		MistEffectParameter* mistEffect = nullptr;
 		stage::ClearSequence* clearSequence = nullptr;
 		stage::StartSequence* startSequence = nullptr;
 		stage::GoalGateRenderer* goalGateRenderer = nullptr;
@@ -118,8 +119,6 @@ namespace app
 		math::Vec2 startPosition;
 		/** ワープした回数 */
 		int warpCount = 0;
-		/** 出した霧の煙の数 */
-		int mistPuffCount = 0;
 		/** ステージの読み込みのメッセージ（失敗の理由・飛ばしたギミック。なければ nullptr） */
 		const std::vector<std::string>* stageMessages = nullptr;
 	};
@@ -159,7 +158,7 @@ namespace app
 	 * @brief インゲームのデバッグウィンドウ「Game (F2)」
 	 * @details ・DebugScene に書いていた ImGui をまとめたクラス。シーンは Draw を1行呼んで、返ってきたお願いを処理するだけ
 	 *          ・機能ごとの項目は、その機能のフォルダの ○○Editor が描く（Camera → CameraEditor など）。
-	 *            このクラスは、それを並べることと、シーン全体にかかわる項目（ステージの切り替え・ワープ・霧の煙）だけを受け持つ
+	 *            このクラスは、それを並べることと、シーン全体にかかわる項目（ステージの切り替え・ワープ）だけを受け持つ
 	 *          ・ウィンドウの表示・非表示（F2）と「死んだら自動でリスタート」の設定は、このクラスが持つ
 	 */
 	class InGameEditor
@@ -204,11 +203,9 @@ namespace app
 		std::optional<RespawnPoint> DrawWarpButtons(const InGameStatus& status);
 		/** 機能ごとの調整（○○Editor を並べる） */
 		void DrawFeatureEditors();
-		/** 表示（当たり判定などの重ね描き・霧の煙・鏡のガラス・暗がり・地形と奥の鏡） */
-		void DrawDisplay(const InGameStatus& status);
-		/** 霧の煙の調整 */
-		void DrawMistEffect(const InGameStatus& status);
-		/** 地形の見た目と、奥の鏡 */
+		/** 表示（当たり判定などの重ね描き・暗がり・地形） */
+		void DrawDisplay();
+		/** 地形の見た目 */
 		void DrawStageView();
 
 		/** 調整する相手がそろっているか（Init の前は何も描かない） */
@@ -229,9 +226,9 @@ namespace app
 		camera::EventCameraEditor m_eventCameraEditor;
 		render::OutlineEditor m_outlineEditor;
 		render::BloomEditor m_bloomEditor;
-		render::MirrorGlassEditor m_mirrorGlassEditor;
 		render::DarknessEditor m_darknessEditor;
 		GameplaySEEditor m_seEditor;
+		effect::GameplayEffectEditor m_effectEditor;
 		stage::GimmickMarkEditor m_gimmickMarkEditor;
 		stage::GoalEditor m_goalEditor;
 		/** 「Stage Start」の中身 */

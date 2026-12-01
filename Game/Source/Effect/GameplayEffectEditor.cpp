@@ -20,7 +20,8 @@ namespace app
 			ImGui::Checkbox("Gameplay Effect", &effectPlayer.isEnabled);
 			DrawDust(effectPlayer);
 			ImGui::Separator();
-			DrawMotion(effectPlayer);
+			DrawMotion("Dash Dust Motion", effectPlayer.dashDustMotion);
+			DrawMotion("Wall Kick Dust Motion", effectPlayer.wallKickDustMotion);
 			ImGui::Text("Puffs: %d", effectPlayer.GetPuffCount());
 			ImGui::PopID();
 		}
@@ -41,18 +42,23 @@ namespace app
 		}
 
 
-		void GameplayEffectEditor::DrawMotion(GameplayEffectPlayer& effectPlayer)
+		void GameplayEffectEditor::DrawMotion(const char* label, DustMotionSetting& motion)
 		{
-			ImGui::DragFloat("Dust Spread Speed", &effectPlayer.dustSpreadSpeed, 1.0f, 0.0f, 1000.0f, "%.0f");
-			ImGui::SetItemTooltip("How fast each puff moves outward from where it was made.\nDistance is about Speed / Slow Down.");
-			ImGui::DragFloat("Dust Rise Speed", &effectPlayer.dustRiseSpeed, 1.0f, 0.0f, 1000.0f, "%.0f");
-			ImGui::SetItemTooltip("How fast each puff rises.");
-			ImGui::DragFloat("Dust Slow Down", &effectPlayer.dustSlowDown, 0.05f, 0.1f, 20.0f, "%.2f");
+			if (!ImGui::TreeNode(label))
+			{
+				return;
+			}
+			ImGui::DragFloat("Spread Speed", &motion.spreadSpeed, 1.0f, 0.0f, 1000.0f, "%.0f");
+			ImGui::SetItemTooltip("How fast each puff moves outward from where it was made. 0 = stays.\nDistance is about Speed / Slow Down.");
+			ImGui::DragFloat("Rise Speed", &motion.riseSpeed, 1.0f, 0.0f, 1000.0f, "%.0f");
+			ImGui::SetItemTooltip("How fast each puff rises. 0 = stays.");
+			ImGui::DragFloat("Slow Down", &motion.slowDown, 0.05f, 0.1f, 20.0f, "%.2f");
 			ImGui::SetItemTooltip("How quickly the puffs stop moving. Larger = stops sooner.");
-			ImGui::DragFloat("Dust Grow Scale", &effectPlayer.dustGrowScaleRate, 0.01f, 0.1f, 5.0f, "x%.2f");
-			ImGui::SetItemTooltip("Final size of each puff (times the starting size).");
-			ImGui::DragFloat("Dust Grow Time", &effectPlayer.dustGrowTime, 0.01f, 0.0f, 3.0f, "%.2f s");
+			ImGui::DragFloat("Grow Scale", &motion.growScaleRate, 0.01f, 0.1f, 5.0f, "x%.2f");
+			ImGui::SetItemTooltip("Final size of each puff (times the starting size). 1 = no change.");
+			ImGui::DragFloat("Grow Time", &motion.growTime, 0.01f, 0.0f, 3.0f, "%.2f s");
 			ImGui::SetItemTooltip("Time to grow to the final size.");
+			ImGui::TreePop();
 		}
 	}
 }
