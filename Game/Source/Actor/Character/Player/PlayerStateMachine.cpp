@@ -220,9 +220,9 @@ namespace app
 			{
 				return false;
 			}
-			// 体の高さ以上の壁だけ（小さな段差や、てっぺんが頭より下の壁ではずり落ちない。崖つかまりにまかせる）
+			// 体の上の方が壁にふさがれているときだけ（小さな段差や、てっぺんが頭より下の壁ではずり落ちない。崖つかまりにまかせる）
 			const int direction = command.moveX > 0.0f ? 1 : -1;
-			return controller.IsTouchingTallWall(direction);
+			return controller.IsWallCoveringBody(direction, GetParam().wallSlideCoverFrom);
 		}
 
 

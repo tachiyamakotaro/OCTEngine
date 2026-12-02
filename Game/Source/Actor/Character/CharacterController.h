@@ -107,12 +107,13 @@ namespace app
 			 */
 			inline bool IsTouchingWall(const int direction) const { return direction > 0 ? m_isTouchingWallRight : m_isTouchingWallLeft; }
 			/**
-			 * @brief 体の高さ以上の壁に接しているか（足元から頭まで、すき間なく壁にふさがれているか）
+			 * @brief 体の横が、指定した高さから頭まで、すき間なく壁にふさがれているか
 			 * @details 小さなブロックを積んだ壁も、すき間がなければ1枚の壁として扱う。
-			 *          ひざの高さの段差や、てっぺんが頭より下の壁では false になる。
+			 *          てっぺんが頭より下の壁では false になる。
 			 * @param direction 右なら 1、左なら -1
+			 * @param fromRate どこから上を調べるか（体の高さに対する割合。0 なら足元から、0.5 なら体の上半分）
 			 */
-			bool IsTouchingTallWall(int direction) const;
+			bool IsWallCoveringBody(int direction, float fromRate) const;
 			/**
 			 * @brief このフレームで、動いてきた地形に押し出されたか
 			 * @details 下から昇ってきた動く足場・閉じてきた扉・体の位置に出た光の足場など、地形の方が体にめり込んできたとき

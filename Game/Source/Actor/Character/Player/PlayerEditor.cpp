@@ -51,6 +51,8 @@ namespace app
 			ImGui::SetItemTooltip("Playback speed of the run animation while dashing.\nFeet match when Dash Speed is about 470 x this value.");
 			ImGui::DragFloat("Wall Slide Speed", &param.wallSlideSpeed, 5.0f, 0.0f, 3000.0f, "%.0f");
 			ImGui::SetItemTooltip("Max falling speed while sliding down a wall.");
+			ImGui::SliderFloat("Wall Cover From", &param.wallSlideCoverFrom, 0.0f, 1.0f, "%.2f");
+			ImGui::SetItemTooltip("The wall must cover the body from this height (rate of body height) up to the head.\n0 = whole body, 0.5 = upper half.");
 			ImGui::DragFloat("Wall Jump Velocity", &param.wallJumpVelocity, 10.0f, 0.0f, 5000.0f, "%.0f");
 			ImGui::SetItemTooltip("Upward speed of the wall jump.");
 			ImGui::DragFloat("Wall Jump Speed X", &param.wallJumpSpeedX, 5.0f, 0.0f, 3000.0f, "%.0f");

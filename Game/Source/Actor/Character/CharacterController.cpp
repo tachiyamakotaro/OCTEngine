@@ -429,19 +429,24 @@ namespace app
 		}
 
 
-		bool CharacterController::IsTouchingTallWall(const int direction) const
+		bool CharacterController::IsWallCoveringBody(const int direction, const float fromRate) const
 		{
 			if (m_collisionWorld == nullptr || !IsTouchingWall(direction))
 			{
 				return false;
 			}
 
-			// 体の横に重なっている壁を全部取り出す
-			const math::Rect probe = GetWallProbe(direction);
+			// 体の横の、fromRate の高さから頭までに重なっている壁を全部取り出す
+			math::Rect probe = GetWallProbe(direction);
+			const float fromY = m_position.y + m_height * math::Clamp01(fromRate);
+			if (fromY > probe.min.y)
+			{
+				probe.min.y = fromY;
+			}
 			std::vector<math::Rect> walls;
 			m_collisionWorld->QueryOverlap(probe, walls);
 
-			// 下にある壁から順に、どこまでふさがっているかをつないでいく
+			// 下にある壁から順に、どこまでふさがっているかをつないでいく（壁の上の端が頭まで届いたらふさがっている）
 			std::sort(walls.begin(), walls.end(),
 				[](const math::Rect& a, const math::Rect& b) { return a.min.y < b.min.y; });
 
