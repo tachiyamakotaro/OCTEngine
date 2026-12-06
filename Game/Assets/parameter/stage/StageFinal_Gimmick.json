@@ -1,4 +1,4 @@
-{
+﻿{
 	"gimmicks": [
 		{ "type": "EmitRay", "name": "R1_Lamp", "position": [300.0, 490.0], "angleDeg": -90.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
 		{ "type": "LightMirror", "name": "R1_Mirror", "center": [300.0, 60.0], "angleDeg": 0.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 300.0, "railMaxX": 300.0 },
@@ -49,7 +49,7 @@
 		{ "type": "ColorReceiver", "name": "ColorReceiver2", "position": [4643.0, 514.0], "size": [84.0, 59.0], "requiredColor": "Green" },
 		{ "type": "Door", "name": "Door2", "position": [4875.0, 575.0], "size": [310.0, 25.0], "requiredReceivers": ["ColorReceiver2"], "openSpeed": 2.0, "isLatch": true, "isCameraFocus": true },
 		{ "type": "EmitRay", "name": "Lamp3", "position": [5650.0, 1475.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
-		{ "type": "EmitRay", "name": "Lamp4", "position": [6700.0, 1475.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
+		{ "type": "EmitRay", "name": "Lamp4", "position": [6850.0, 1475.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
 		{ "type": "EmitRay", "name": "Lamp5", "position": [6150.0, 1475.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
 		{ "type": "MovingBlock", "name": "MovingBlock2", "position": [1400.0, 1050.0], "size": [100.0, 486.0], "moveOffset": [0.0, 310.0], "moveSpeed": 150.0, "panelSide": 3, "panelLength": 0.0, "chargeTime": 2.5, "runTime": 6.0, "hasFrontPanel": true, "isCameraFocus": true },
 		{ "type": "EmitRay", "name": "Lamp6", "position": [1150.0, 1300.0], "angleDeg": 0.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
@@ -88,6 +88,7 @@
 		{ "type": "LightMirror", "name": "Mirror36", "center": [2575.0, 950.0], "angleDeg": 135.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2564.248, "railMaxX": 2745.2 },
 		{ "type": "LightMirror", "name": "Mirror37", "center": [2575.0, 725.0], "angleDeg": 315.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2564.248, "railMaxX": 2564.248 },
 		{ "type": "EmitRay", "name": "Lamp10", "position": [3024.0, 200.0], "angleDeg": 180.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
-		{ "type": "LightMirror", "name": "Mirror27", "center": [2425.0, 200.0], "angleDeg": 270.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2425.0, "railMaxX": 2425.0 }
+		{ "type": "LightMirror", "name": "Mirror27", "center": [2425.0, 200.0], "angleDeg": 270.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2425.0, "railMaxX": 2425.0 },
+		{ "type": "EmitRay", "name": "R2_ShaftLamp", "position": [6425.0, 1475.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" }
 	]
 }
