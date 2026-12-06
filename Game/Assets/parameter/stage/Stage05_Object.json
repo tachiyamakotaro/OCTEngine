@@ -16,6 +16,7 @@
 		{ "type": "StageBlock", "name": "Block2", "position": [1925.0, -400.0], "size": [291.0, 279.0] },
 		{ "type": "StageBlock", "name": "Block3", "position": [3575.0, 175.0], "size": [310.0, 96.0] },
 		{ "type": "StageBlock", "name": "Block4", "position": [3875.0, 175.0], "size": [100.0, 236.0] },
+		{ "type": "StageBlock", "name": "R2_KickWall", "position": [3985.0, 631.0], "size": [65.0, 224.0] },
 		{ "type": "StageBlock", "name": "Block5", "position": [3150.0, -400.0], "size": [433.0, 674.0] },
 		{ "type": "StageBlock", "name": "Block6", "position": [3050.0, 800.0], "size": [100.0, 200.0] },
 		{ "type": "StageBlock", "name": "Block7", "position": [3150.0, 900.0], "size": [433.0, 100.0] }
