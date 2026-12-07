@@ -11,7 +11,7 @@
 		{ "type": "StageBlock", "name": "R1_CeilingR", "position": [450.0, 675.0], "size": [500.0, 225.0] },
 		{ "type": "StageBlock", "name": "R1_ShaftStep3", "position": [900.0, 485.0], "size": [150.0, 25.0] },
 		{ "type": "StageBlock", "name": "R1_KickWall", "position": [1000.0, 150.0], "size": [50.0, 335.0] },
-		{ "type": "StageBlock", "name": "R1_ShaftStep4", "position": [1150.0, 655.0], "size": [100.0, 25.0] },
+		{ "type": "StageBlock", "name": "R1_ShaftStep4", "position": [1150.0, 700.0], "size": [100.0, 25.0] },
 		{ "type": "StageBlock", "name": "R3_Floor", "position": [2825.0, 800.0], "size": [1050.0, 1300.0] },
 		{ "type": "StageBlock", "name": "R3_FloorLip", "position": [2710.0, 2050.0], "size": [115.0, 50.0] },
 		{ "type": "StageBlock", "name": "Ceiling", "position": [1250.0, 1576.0], "size": [863.0, 100.0] },
@@ -47,6 +47,7 @@
 		{ "type": "StageBlock", "name": "Block5", "position": [-300.0, 1100.0], "size": [125.0, 25.0] },
 		{ "type": "StageBlock", "name": "Block24", "position": [-550.0, 1250.0], "size": [125.0, 25.0] },
 		{ "type": "StageBlock", "name": "Block25", "position": [-300.0, 1450.0], "size": [125.0, 25.0] },
-		{ "type": "StageBlock", "name": "Block26", "position": [1125.0, 1325.0], "size": [125.0, 25.0] }
+		{ "type": "StageBlock", "name": "Block26", "position": [1125.0, 1325.0], "size": [125.0, 25.0] },
+		{ "type": "StageBlock", "name": "Block27", "position": [1175.0, 275.0], "size": [200.0, 25.0] }
 	]
 }
