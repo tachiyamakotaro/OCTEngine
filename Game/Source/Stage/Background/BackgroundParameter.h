@@ -80,18 +80,18 @@ namespace app
 
 			// ---- 層（手前から順） ----
 			/** 手前の回廊（地形のすぐ奥。松明はこの柱に付く） */
-			BackgroundLayerStyle nearLayer = { true, 450.0f, 0.15f, 1.0f, { 0.72f, 0.75f, 0.88f }, 0.32f, 0.10f, 0.25f };
+			BackgroundLayerStyle nearLayer = { true, 450.0f, 0.15f, 1.0f,{ 0.72f, 0.75f, 0.88f }, 0.6f, 0.10f, 0.25f };
 			/** 奥の回廊（小さく・暗く・ゆっくり動かして、遠くに見せる） */
-			BackgroundLayerStyle farLayer = { true, 1000.0f, 0.40f, 0.55f, { 0.65f, 0.7f, 0.85f }, 0.26f, 0.06f, 0.60f };
+			BackgroundLayerStyle farLayer = { true, 1000.0f, 0.40f, 0.55f,{ 0.65f, 0.7f, 0.85f }, 0.26f, 0.06f, 0.60f };
 			/** いちばん奥の壁（ステージの範囲を全部ふさぐ。回廊のすき間から見える） */
-			BackgroundLayerStyle wall = { true, 1500.0f, 0.60f, 1.0f, { 0.6f, 0.65f, 0.8f }, 0.25f, 0.04f, 0.80f };
+			BackgroundLayerStyle wall = { true, 1500.0f, 0.60f, 1.0f,{ 0.6f, 0.65f, 0.8f }, 0.25f, 0.04f, 0.80f };
 
 			// ---- 松明 ----
 			/** 手前の回廊の松明 */
 			BackgroundTorchStyle nearTorch;
 			/** 奥の回廊の松明（遠くの小さな明かり） */
-			BackgroundTorchStyle farTorch = { true, 3, 300.0f, { 1.0f, 0.5f, 0.2f }, 1.3f, 650.0f, 9.0f, 0.12f,
-				{ { 1.0f, 0.42f, 0.08f }, 2.0f }, { { 1.0f, 0.88f, 0.5f }, 3.0f }, 13.0f, 32.0f };
+			BackgroundTorchStyle farTorch = { true, 3, 300.0f,{ 1.0f, 0.5f, 0.2f }, 1.3f, 650.0f, 9.0f, 0.12f,
+				{ { 1.0f, 0.42f, 0.08f }, 2.0f },{ { 1.0f, 0.88f, 0.5f }, 3.0f }, 13.0f, 32.0f };
 
 			// ---- 並べ方（変えると並べ直す） ----
 			/** アーチが崩れた区画の割合（0〜1） */
