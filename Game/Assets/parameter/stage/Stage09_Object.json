@@ -48,6 +48,7 @@
 		{ "type": "StageBlock", "name": "Block24", "position": [-550.0, 1250.0], "size": [125.0, 25.0] },
 		{ "type": "StageBlock", "name": "Block25", "position": [-300.0, 1450.0], "size": [125.0, 25.0] },
 		{ "type": "StageBlock", "name": "Block26", "position": [1125.0, 1325.0], "size": [125.0, 25.0] },
-		{ "type": "StageBlock", "name": "Block27", "position": [1175.0, 275.0], "size": [200.0, 25.0] }
+		{ "type": "StageBlock", "name": "Block27", "position": [1175.0, 275.0], "size": [200.0, 25.0] },
+		{ "type": "StageBlock", "name": "Block28", "position": [1225.0, 725.0], "size": [25.0, 300.0] }
 	]
 }

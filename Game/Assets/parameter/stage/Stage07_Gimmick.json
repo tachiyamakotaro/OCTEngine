@@ -53,7 +53,7 @@
 		{ "type": "LightMirror", "name": "Mirror22", "center": [6150.0, 1950.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 6150.0, "railMaxX": 6150.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "Mirror23", "center": [8350.0, 1950.0], "angleDeg": 315.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 8350.0, "railMaxX": 8350.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "FrontWall", "name": "FrontWall1", "position": [2300.0, 675.0], "size": [2672.0, 2202.0], "darkZone": "R2_Dark", "fadeTime": 0.35, "colorR": 0.205, "colorG": 0.206, "colorB": 0.162, "stoneScale": 140.0, "edgeFeather": 8.0, "rimWidth": 40.0 },
-		{ "type": "MovingBlock", "name": "R2_SolarGate", "position": [4745.0, 1200.0], "size": [200.0, 225.0], "moveOffset": [0.0, 1175.0], "moveSpeed": 200.0, "panelSide": 2, "panelLength": 0.0, "chargeTime": 1.5, "runTime": 6.5, "hasFrontPanel": true, "isCameraFocus": false },
+		{ "type": "MovingBlock", "name": "R2_SolarGate", "position": [4745.0, 1150.0], "size": [200.0, 225.0], "moveOffset": [0.0, 1200.0], "moveSpeed": 200.0, "panelSide": 2, "panelLength": 0.0, "chargeTime": 1.5, "runTime": 6.5, "hasFrontPanel": true, "isCameraFocus": false },
 		{ "type": "MovingBlock", "name": "MovingBlock1", "position": [6075.0, 2056.0], "size": [600.0, 30.0], "moveOffset": [400.0, 0.0], "moveSpeed": 200.0, "panelSide": 1, "panelLength": 0.0, "chargeTime": 2.0, "runTime": 4.0, "hasFrontPanel": false, "isCameraFocus": false }
 	]
 }
