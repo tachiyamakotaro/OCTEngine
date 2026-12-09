@@ -18,7 +18,6 @@
 #include "Source/Stage/Editor/StageDebugOverlay.h"
 #include "Source/Stage/GimmickMarkRenderer.h"
 #include "Source/Stage/GimmickRenderer.h"
-#include "Source/Stage/Mirror/MirrorOutlineRenderer.h"
 #include "Source/Stage/Mural/MuralRenderer.h"
 #include "Source/Stage/Stage.h"
 #include "Source/Stage/StageCatalog.h"
@@ -198,11 +197,6 @@ namespace app
 		{
 			m_gimmickMarkEditor.Draw(*m_targets.gimmickMarkRenderer);
 		}
-		// ---- 反射鏡の見え方（鏡の面を手前に向ける傾き・縁取り） ----
-		if (ImGui::CollapsingHeader("Mirror Look"))
-		{
-			m_mirrorLookEditor.Draw(m_targets.gimmickRenderer->GetConfig().lightMirror, *m_targets.mirrorOutlineRenderer);
-		}
 		// ---- ゴールの門とクリアの演出（扉が開く・丸く閉じるフェード） ----
 		if (ImGui::CollapsingHeader("Goal"))
 		{
@@ -285,6 +279,17 @@ namespace app
 		ImGui::DragFloat("Floor Depth", &stageConfig.depth, 5.0f, 10.0f, 5000.0f, "%.0f");
 		ImGui::DragFloat("Stone Texture Size", &stageConfig.stoneTextureWorldSize, 5.0f, 25.0f, 2000.0f, "%.0f");
 		ImGui::SetItemTooltip("World length of one rock.DDS tile on the stage blocks. Smaller = smaller stones.");
+		if (ImGui::TreeNode("Solar Color"))
+		{
+			// 動く床・動く壁の色。電気がたまるにつれて Empty → Full に変わる（本体とパネルで別の色）
+			ImGui::ColorEdit3("Body Empty", stageConfig.bodyEmptyColor.rgb);
+			ImGui::ColorEdit3("Body Full", stageConfig.bodyFullColor.rgb);
+			ImGui::ColorEdit3("Panel Empty", stageConfig.panelEmptyColor.rgb);
+			ImGui::ColorEdit3("Panel Full", stageConfig.panelFullColor.rgb);
+			ImGui::SliderFloat("Panel Full Glow", &stageConfig.panelFullColor.glow, 0.0f, 3.0f, "%.2f");
+			ImGui::SetItemTooltip("Self glow of the panel cells when full. Over 1 = bloom.");
+			ImGui::TreePop();
+		}
 	}
 
 
@@ -295,7 +300,7 @@ namespace app
 			&& t.mirrorPromptUI != nullptr && t.camera != nullptr && t.eventCamera != nullptr && t.sePlayer != nullptr && t.effectPlayer != nullptr && t.overlay != nullptr
 			&& t.darknessRenderer != nullptr && t.stageRenderer != nullptr && t.backgroundRenderer != nullptr
 			&& t.gimmickRenderer != nullptr
-			&& t.gimmickMarkRenderer != nullptr && t.mirrorOutlineRenderer != nullptr && t.muralRenderer != nullptr
+			&& t.gimmickMarkRenderer != nullptr && t.muralRenderer != nullptr
 			&& t.clearSequence != nullptr && t.startSequence != nullptr && t.goalGateRenderer != nullptr && t.irisWipe != nullptr;
 	}
 }

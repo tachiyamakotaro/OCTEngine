@@ -16,7 +16,6 @@ namespace app
 		{
 			m_config = config;
 			m_blocks = ModelGroup();
-			m_movingBlocks = ModelGroup();
 
 			// 地形ブロック：ワールド座標から UV を作るシェーダー（石の大きさをそろえる）。ライトの値は Draw で毎フレーム写す
 			m_stoneConstants = StoneConstants();
@@ -26,14 +25,10 @@ namespace app
 			m_blocks.shader.constants = &m_stoneConstants;
 			m_blocks.shader.constantsSize = sizeof(StoneConstants);
 
-			// 動く床・動く壁：今まで通り model.fx（足場が動くと模様がその場に残ってしまうので、ワールド座標の UV は使わない）
-			m_movingBlocks.shader.fxFilePath = "Assets/shader/model.fx";
-			m_movingBlocks.shader.psEntryPointFunc = m_config.isShadowReceiver ? "PSMainShadowReceiver" : "PSMain";
-			m_movingBlocks.shader.constants = &SceneLight::GetInstance()->GetSceneLight();
-			m_movingBlocks.shader.constantsSize = sizeof(SceneLight::GetInstance()->GetSceneLight());
+			// 動く床・動く壁の本体とパネル：たまった量で色を変える（solarPanel.fx。足場ごとに色が違うので、1つずつ定数バッファを持つ）
+			ResetSolarPool(m_solarBodies, m_config.movingBlockModelPath, "PSMainSolarBody");
+			ResetSolarPool(m_solarPanels, m_config.solarPanelModelPath, "PSMainSolarPanel");
 
-			m_panels.clear();
-			m_panelCount = 0;
 			m_isInited = true;
 		}
 
@@ -51,27 +46,14 @@ namespace app
 			{
 				m_blocks.rects.push_back(block.rect);
 			}
-			// 動く床・動く壁（今の位置。どれが動くのかわかるように、別のモデルで描く）
-			m_movingBlocks.rects.clear();
+			UpdateGroup(m_blocks, m_config.modelPath, stage.GetBackMirror());
+
+			// 動く床・動く壁（本体とパネル。たまった量で、空の色 → 満タンの色に変わる）
+			m_solarBodies.activeCount = 0;
+			m_solarPanels.activeCount = 0;
 			for (const MovingBlock& block : stage.GetGimmicks().View<MovingBlock>())
 			{
-				m_movingBlocks.rects.push_back(block.GetCurrentRect());
-			}
-
-			const BackMirror& mirror = stage.GetBackMirror();
-			UpdateGroup(m_blocks, m_config.modelPath, mirror);
-			UpdateGroup(m_movingBlocks, m_config.movingBlockModelPath, mirror);
-
-			// 動く床・動く壁に付いたソーラーパネル（ためている間は黒 → 灰色 → 白、動いている間は白く光ったまま）
-			m_panelCount = 0;
-			for (const MovingBlock& block : stage.GetGimmicks().View<MovingBlock>())
-			{
-				PlacePanel(block.GetPanelRect(), block.GetPanelBrightness(), false);
-				// 手前の面全体のパネル（見やすくするため。同じように光る）
-				if (block.hasFrontPanel)
-				{
-					PlacePanel(block.GetCurrentRect(), block.GetPanelBrightness(), true);
-				}
+				PlaceSolarBlock(block);
 			}
 		}
 
@@ -85,14 +67,8 @@ namespace app
 			m_stoneConstants.texture[0] = m_config.stoneTextureWorldSize;
 
 			DrawGroup(rc, m_blocks);
-			DrawGroup(rc, m_movingBlocks);
-
-			// パネルは1枚ずつ自分の定数バッファを持っているので、ライトの値（カメラの位置など）もそれぞれに写す
-			for (size_t i = 0; i < m_panelCount; ++i)
-			{
-				m_panels[i]->constants.light = light;
-				RenderingEngine::GetInstance()->AddRenderObject(m_panels[i]->model);
-			}
+			DrawSolarPool(m_solarBodies, light);
+			DrawSolarPool(m_solarPanels, light);
 		}
 
 
@@ -174,7 +150,33 @@ namespace app
 		}
 
 
-		void StageRenderer::PlacePanel(const math::Rect& panelRect, const float brightness, const bool isFront)
+		void StageRenderer::PlaceSolarBlock(const MovingBlock& block)
+		{
+			// たまった量で、空の色 → 満タンの色（本体は緑茶色 → 黄色、パネルは黒 → 白。色は Config を変えるだけで変えられる）
+			const float rate = math::Clamp01(block.GetPanelBrightness());
+			const GlowColor bodyColor = GlowColor::Lerp(m_config.bodyEmptyColor, m_config.bodyFullColor, rate);
+			const GlowColor panelColor = GlowColor::Lerp(m_config.panelEmptyColor, m_config.panelFullColor, rate);
+
+			PlaceSolarBody(block.GetCurrentRect(), bodyColor);
+			PlacePanel(block.GetPanelRect(), panelColor, false);
+			// 手前の面全体のパネル（見やすくするため。同じように光る）
+			if (block.hasFrontPanel)
+			{
+				PlacePanel(block.GetCurrentRect(), panelColor, true);
+			}
+		}
+
+
+		void StageRenderer::PlaceSolarBody(const math::Rect& blockRect, const GlowColor& color)
+		{
+			Vector3 position;
+			Vector3 scale;
+			CalcTransform(blockRect, m_config.depth, position, scale);
+			AcquireSolarModel(m_solarBodies).Place(color, blockRect.min, position, scale);
+		}
+
+
+		void StageRenderer::PlacePanel(const math::Rect& panelRect, const GlowColor& color, const bool isFront)
 		{
 			// ブロックの面にぴったり重なるとちらつくので、パネルはブロックより少しだけ大きくする
 			constexpr float PANEL_MARGIN = 1.0f;
@@ -197,52 +199,68 @@ namespace app
 				CalcTransform(drawRect, m_config.depth + PANEL_MARGIN * 2.0f, position, scale);
 			}
 
-			// 色はシェーダーで混ぜる（セルの色：空のときの色 → 満タンのときの色。満タンに近いほど少し光る）
-			PanelModel& panel = AcquirePanel();
-			for (int i = 0; i < 3; ++i)
-			{
-				panel.constants.full[i] = m_config.panelFullColor[i];
-				panel.constants.empty[i] = m_config.panelEmptyColor[i];
-			}
-			panel.constants.full[3] = math::Clamp01(brightness);
-			panel.constants.empty[3] = m_config.panelGlow;
-			// 模様の基準になる角（左下・手前）。ワールド座標のままだと、足場が動いても模様が止まったままになる
-			panel.constants.origin[0] = drawRect.min.x;
-			panel.constants.origin[1] = drawRect.min.y;
-			panel.constants.origin[2] = 0.0f;
-			panel.constants.origin[3] = 0.0f;
-			panel.model.UpdateWorldMatrix(position, Quaternion::Identity, scale);
+			// 模様の基準になる角（左下）。ワールド座標のままだと、足場が動いても模様が止まったままになる
+			AcquireSolarModel(m_solarPanels).Place(color, drawRect.min, position, scale);
 		}
 
 
-		StageRenderer::PanelModel& StageRenderer::AcquirePanel()
+		void StageRenderer::SolarModel::Place(const GlowColor& color, const math::Vec2& patternOrigin, const Vector3& position, const Vector3& scale)
+		{
+			constants.solar.color = color.ToShaderValue();
+			constants.solar.origin = Vector4(patternOrigin.x, patternOrigin.y, 0.0f, 0.0f);
+			model.UpdateWorldMatrix(position, Quaternion::Identity, scale);
+		}
+
+
+		void StageRenderer::ResetSolarPool(SolarModelPool& pool, const std::string& modelPath, const char* const psEntryPointFunc)
+		{
+			pool.models.clear();
+			pool.activeCount = 0;
+			pool.modelPath = modelPath;
+			pool.psEntryPointFunc = psEntryPointFunc;
+		}
+
+
+		StageRenderer::SolarModel& StageRenderer::AcquireSolarModel(SolarModelPool& pool)
 		{
 			// Model の初期化は重いので、足りなくなったときだけ増やし、毎フレーム使い回す
-			if (m_panelCount >= m_panels.size())
+			if (pool.activeCount >= pool.models.size())
 			{
-				auto panel = std::make_unique<PanelModel>();
-				panel->constants = PanelConstants();
+				auto solar = std::make_unique<SolarModel>();
+				solar->constants = SolarConstants();
 
 				ModelInitData initData;
-				initData.m_tkmFilePath = m_config.solarPanelModelPath.c_str();
+				initData.m_tkmFilePath = pool.modelPath.c_str();
 				initData.m_fxFilePath = "Assets/shader/solarPanel.fx";
 				initData.m_vsEntryPointFunc = "VSMain";
 				initData.m_vsSkinEntryPointFunc = "VSMain";
-				initData.m_psEntryPointFunc = "PSMainSolarPanel";
+				initData.m_psEntryPointFunc = pool.psEntryPointFunc.c_str();
 				initData.m_modelUpAxis = m_config.upAxis;
 				initData.m_cullMode = D3D12_CULL_MODE_BACK;
 				// メインのレンダーターゲット（RenderingEngine の m_mainRenderTarget）と同じ形式
 				initData.m_colorBufferFormat[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
 				// シェーダーに渡す値（b1）。Draw のたびに中身が GPU に送られる
-				initData.m_expandConstantBuffer = &panel->constants;
-				initData.m_expandConstantBufferSize = sizeof(PanelConstants);
+				initData.m_expandConstantBuffer = &solar->constants;
+				initData.m_expandConstantBufferSize = sizeof(SolarConstants);
 				// model.fx は t10 のシャドウマップを使うので、ModelRender と同じくつないでおく
 				initData.m_expandShaderResoruceView[0] = &RenderingEngine::GetInstance()->GetShadowMapTexture();
-				panel->model.Init(initData);
+				solar->model.Init(initData);
 
-				m_panels.push_back(std::move(panel));
+				pool.models.push_back(std::move(solar));
 			}
-			return *m_panels[m_panelCount++];
+			return *pool.models[pool.activeCount++];
+		}
+
+
+		void StageRenderer::DrawSolarPool(SolarModelPool& pool, const SceneLightData& light)
+		{
+			// 1つずつ自分の定数バッファを持っているので、ライトの値（カメラの位置など）もそれぞれに写す
+			RenderingEngine* renderingEngine = RenderingEngine::GetInstance();
+			for (size_t i = 0; i < pool.activeCount; ++i)
+			{
+				pool.models[i]->constants.light = light;
+				renderingEngine->AddRenderObject(pool.models[i]->model);
+			}
 		}
 
 

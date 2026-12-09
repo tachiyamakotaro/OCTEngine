@@ -1,29 +1,46 @@
 /*!
- * @brief 動く床・動く壁に付いたソーラーパネル
+ * @brief ソーラーパネル付きの動く床・動く壁（足場の本体と、そこに付いたソーラーパネル）
  *
- * 見た目は「黒いセルが銀色の線で区切られて並び、何枚かのパネル（モジュール）が黒いすき間でつながった物」。
- * 模様はテクスチャではなく、「パネルの角からの距離」でシェーダーが作る（パネルの大きさが変わっても、セルの大きさが変わらないように）。
- * ワールド座標そのままで作ると、足場が動いても模様がその場に残り、模様だけ流れて見える（ベルトコンベアのようになる）ので、
- * パネルの角（panelOrigin）を引いて、模様がパネルと一緒に動くようにしている。
- * 光り具合で、セルの色が黒 → 灰色 → 白に変わり、白に近いほど光る（線と枠は銀色・黒のまま）。
+ * 色は C++ 側で決める（StageRenderer::Config の空の色 → 満タンの色を、たまった量で混ぜた色が solarColor に入る。
+ * 本体は bodyEmptyColor → bodyFullColor、パネルは panelEmptyColor → panelFullColor）。
+ * シェーダーは「渡された色で描く」だけなので、色を変えたいときはシェーダーを触らなくてよい。
+ *
+ * パネル（PSMainSolarPanel）
+ *   見た目は「セルが銀色の線で区切られて並び、何枚かのパネル（モジュール）が黒いすき間でつながった物」。
+ *   模様はテクスチャではなく、「パネルの角からの距離」でシェーダーが作る（パネルの大きさが変わっても、セルの大きさが変わらないように）。
+ *   ワールド座標そのままで作ると、足場が動いても模様がその場に残り、模様だけ流れて見える（ベルトコンベアのようになる）ので、
+ *   パネルの角（panelOrigin）を引いて、模様がパネルと一緒に動くようにしている。
+ *   セルを solarColor の色にし、solarColor.a の強さで光らせる（線と枠は銀色・黒のまま）。
+ *   モデルのテクスチャは真っ白（solar_panel.dds）なので、CalcLitColor の結果は「ライト × 影」の明るさになる。
+ *
+ * 足場の本体（PSMainSolarBody）
+ *   テクスチャ（moving_block.dds）の色は使わず、石の凹凸の明るさだけを残して solarColor の色にする（光らない）。
+ *   ライトの明るさは mural.fx と同じく「CalcLitColor の結果 ÷ テクスチャの色」で取り出す。
  *
  * model.fx を include して、頂点シェーダーとライトの計算はそのまま使う。
- * モデルのテクスチャは真っ白（solar_panel.dds）なので、CalcLitColor の結果は「ライト × 影」の明るさになる。
- * パネルの値は、model.fx の DirectionLightCb（b1）の最後に足す（MODEL_CB_EXTRA）。
- * C++ 側は StageRenderer::PanelConstants（ライトの値の後ろにパネルの値をつなげた構造体）。
+ * 値は、model.fx の DirectionLightCb（b1）の最後に足す（MODEL_CB_EXTRA）。
+ * C++ 側は StageRenderer::SolarConstants（ライトの値の後ろに SolarValues をつなげた構造体）。
  *
  * エントリーポイント
- *   PSMainSolarPanel
+ *   PSMainSolarPanel  パネル
+ *   PSMainSolarBody   足場の本体
  */
 
-// model.fx の DirectionLightCb の最後に足す値（C++ の StageRenderer::PanelConstants と同じ並び）
-//   panelFull  : rgb = 光っているときのセルの色（白）, a = 光り具合（0〜1）
-//   panelEmpty : rgb = 光っていないときのセルの色（黒）, a = 白く光りきったとき自分で光る強さ
+// model.fx の DirectionLightCb の最後に足す値（C++ の StageRenderer::SolarValues と同じ並び）
+//   solarColor : rgb = 今の色（たまった量で、空の色 → 満タンの色）, a = パネルのセルが自分で光る強さ
 //   panelOrigin: xyz = パネルの角（ワールド座標。模様はここからの距離で作る）, w = 使わない
 // （fxc は複数行のマクロの中のコメントをうまく読めないことがあるので、マクロは1行で書く）
-#define MODEL_CB_EXTRA float4 panelFull; float4 panelEmpty; float4 panelOrigin;
+#define MODEL_CB_EXTRA float4 solarColor; float4 panelOrigin;
 
 #include "model.fx"
+
+
+// 足場の本体のテクスチャ（moving_block.dds）の明るさの平均（石の凹凸の明暗を、この値を 1 として残す）
+static const float BODY_TEXTURE_AVERAGE_LUMINANCE = 0.40f;
+// ライトの明るさを取り出すとき、テクスチャの色で割る値の下限（0 で割らないように。mural.fx と同じ）
+static const float BODY_MIN_TEXTURE_COLOR = 0.05f;
+// 明るさ（輝度）の重み
+static const float3 LUMINANCE_WEIGHT = float3(0.299f, 0.587f, 0.114f);
 
 
 // セル1つの大きさ（ワールドの長さ。画面では 1 ≒ 0.75 ピクセルくらいなので、小さすぎると模様がつぶれる）
@@ -90,18 +107,31 @@ float4 PSMainSolarPanel(SPSIn In) : SV_Target0
     float2 frameXY = 1.0f - smoothstep(FRAME_WIDTH - uvPixel, FRAME_WIDTH + uvPixel, uvEdge);
     float frame = max(moduleGap, max(frameXY.x, frameXY.y));
 
-    // セルの色：光り具合で、黒 → 灰色 → 白
-    float charge = saturate(panelFull.a);
-    float3 cellColor = lerp(panelEmpty.rgb, panelFull.rgb, charge);
-
-    // セル → 銀色の線 → 黒い枠 の順に重ねる
-    float3 albedo = lerp(cellColor, CELL_LINE_COLOR, cellLine);
+    // セル → 銀色の線 → 黒い枠 の順に重ねる（セルの色は C++ でたまった量に合わせて混ぜてある）
+    float3 albedo = lerp(solarColor.rgb, CELL_LINE_COLOR, cellLine);
     albedo = lerp(albedo, FRAME_COLOR, frame);
 
-    // セルの所だけ、白に近いほど光らせる（ライトが当たっていない面でも、光っているのがわかるように）
+    // セルの所だけ光らせる（ライトが当たっていない面でも、光っているのがわかるように。満タンに近いほど強い）
     float cellMask = (1.0f - cellLine) * (1.0f - frame);
-    float3 glow = panelFull.rgb * panelEmpty.a * charge * cellMask;
+    float3 glow = solarColor.rgb * solarColor.a * cellMask;
 
     // a は model.fx と同じく「カメラからの距離」のまま返す
     return float4(albedo * lit.rgb + glow, lit.a);
+}
+
+
+float4 PSMainSolarBody(SPSIn In) : SV_Target0
+{
+    // テクスチャの色 × ライト × 影
+    float4 lit = CalcLitColor(In, true);
+
+    // ライト × 影の明るさだけを取り出す（テクスチャの色で割る。mural.fx と同じ）
+    float3 texColor = albedoTexture.Sample(Sampler, In.uv).rgb;
+    float3 light = lit.rgb / max(texColor, BODY_MIN_TEXTURE_COLOR);
+
+    // テクスチャの色は捨てて、石の凹凸の明暗だけ残す（平均の明るさのとき 1）
+    float detail = dot(texColor, LUMINANCE_WEIGHT) / BODY_TEXTURE_AVERAGE_LUMINANCE;
+
+    // a は model.fx と同じく「カメラからの距離」のまま返す
+    return float4(solarColor.rgb * detail * light, lit.a);
 }
