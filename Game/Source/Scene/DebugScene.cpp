@@ -108,6 +108,8 @@ namespace app
 		m_gimmickRenderer.Init(app::stage::GimmickRenderer::Config());
 		// ギミックの印（電球マーク・歯車・レール。Assets/shader/gimmickMark.fx）
 		m_gimmickMarkRenderer.Init();
+		// 反射鏡の縁取り（鏡と同じモデルの裏側を1色で描く。Assets/shader/mirrorOutline.fx。調整値は MirrorOutlineParameter.h）
+		m_mirrorOutlineRenderer.Init();
 		// 壁画（奥に残った壁と操作の絵。Assets/shader/mural.fx・Assets/sprite/mural/）
 		m_muralRenderer.Init();
 		// ゴールの門（Assets/modelData/object/ の goal_～.tkm）と、クリアの演出（扉が開く → 丸く閉じるフェード）
@@ -174,6 +176,7 @@ namespace app
 		editTargets.backgroundRenderer = &m_backgroundRenderer;
 		editTargets.gimmickRenderer = &m_gimmickRenderer;
 		editTargets.gimmickMarkRenderer = &m_gimmickMarkRenderer;
+		editTargets.mirrorOutlineRenderer = &m_mirrorOutlineRenderer;
 		editTargets.muralRenderer = &m_muralRenderer;
 		editTargets.clearSequence = &m_clearSequence;
 		editTargets.startSequence = &m_startSequence;
@@ -258,6 +261,8 @@ namespace app
 		}
 		// 背景も見えている所だけ置くので、カメラを動かしたあとに更新する
 		m_backgroundRenderer.Update(m_stage, *g_camera3D, m_gameCamera.GetParameter().isOrtho, deltaTime);
+		// 反射鏡の縁取り（線の太さを画面のピクセルで決めるので、カメラを動かしたあとに更新する。鏡と同じ形・傾きで置く）
+		m_mirrorOutlineRenderer.Update(m_stage, m_gimmickRenderer.GetMirrorShape(), *g_camera3D, m_gameCamera.GetParameter().isOrtho);
 		{
 			// 暗がりもカメラの向きを使うので、カメラを動かしたあとに更新する（プレイヤーのまわりは少し明るくする）
 			const app::math::Rect body = m_player.GetController().GetBounds();
@@ -300,6 +305,8 @@ namespace app
 		// 半透明の物は、ほかのモデルを全部登録したあとに登録する（エンジンは登録した順に描く）
 		// 色センサーの窓・扉の色の印（半透明）
 		m_colorLightRenderer.DrawTranslucent(rc);
+		// 反射鏡の縁取り（半透明。暗がりより先に登録して、暗がりの中では一緒に暗くなるようにする）
+		m_mirrorOutlineRenderer.Draw(rc);
 		// 暗がり（半透明。光より先に登録して、暗がりの中でも光の筋が見えるようにする）
 		m_darknessRenderer.Draw(rc);
 		// 光（半透明。最後に登録する）

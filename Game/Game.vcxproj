@@ -379,6 +379,8 @@
     <ClCompile Include="Source\Stage\LightColor.cpp" />
     <ClCompile Include="Source\Stage\LightTracer.cpp" />
     <ClCompile Include="Source\Stage\MirrorInteractor.cpp" />
+    <ClCompile Include="Source\Stage\Mirror\MirrorLookEditor.cpp" />
+    <ClCompile Include="Source\Stage\Mirror\MirrorOutlineRenderer.cpp" />
     <ClCompile Include="Source\Stage\Mural\MuralEditor.cpp" />
     <ClCompile Include="Source\Stage\Mural\MuralRenderer.cpp" />
     <ClCompile Include="Source\Stage\ShadeInteractor.cpp" />
@@ -557,6 +559,10 @@
     <ClInclude Include="Source\Stage\LightColor.h" />
     <ClInclude Include="Source\Stage\LightTracer.h" />
     <ClInclude Include="Source\Stage\MirrorInteractor.h" />
+    <ClInclude Include="Source\Stage\Mirror\MirrorLookEditor.h" />
+    <ClInclude Include="Source\Stage\Mirror\MirrorOutlineParameter.h" />
+    <ClInclude Include="Source\Stage\Mirror\MirrorOutlineRenderer.h" />
+    <ClInclude Include="Source\Stage\Mirror\MirrorShape.h" />
     <ClInclude Include="Source\Stage\Mural\MuralEditor.h" />
     <ClInclude Include="Source\Stage\Mural\MuralParameter.h" />
     <ClInclude Include="Source\Stage\Mural\MuralRenderer.h" />

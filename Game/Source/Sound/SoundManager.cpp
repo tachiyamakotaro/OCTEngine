@@ -10,7 +10,7 @@
 namespace
 {
 	/** 最初の音量 */
-	constexpr float DEFAULT_VOLUME = 0.5f;
+	constexpr float DEFAULT_VOLUME = 0.0f;
 	/** サウンドのゲームオブジェクトの名前 */
 	constexpr const char* SOUND_GO_NAME = "se";
 }

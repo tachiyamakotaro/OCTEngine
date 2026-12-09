@@ -12,6 +12,7 @@
 #include "Source/Render/OutlineEditor.h"
 #include "Source/Sound/GameplaySEEditor.h"
 #include "Source/Stage/GimmickMarkEditor.h"
+#include "Source/Stage/Mirror/MirrorLookEditor.h"
 #include "Source/Stage/Mural/MuralEditor.h"
 #include <optional>
 #include <string>
@@ -55,6 +56,7 @@ namespace app
 		class BackgroundRenderer;
 		class GimmickRenderer;
 		class GimmickMarkRenderer;
+		class MirrorOutlineRenderer;
 		class MuralRenderer;
 	}
 	namespace timer
@@ -89,6 +91,7 @@ namespace app
 		stage::BackgroundRenderer* backgroundRenderer = nullptr;
 		stage::GimmickRenderer* gimmickRenderer = nullptr;
 		stage::GimmickMarkRenderer* gimmickMarkRenderer = nullptr;
+		stage::MirrorOutlineRenderer* mirrorOutlineRenderer = nullptr;
 		stage::MuralRenderer* muralRenderer = nullptr;
 		stage::ClearSequence* clearSequence = nullptr;
 		stage::StartSequence* startSequence = nullptr;
@@ -233,6 +236,8 @@ namespace app
 		GameplaySEEditor m_seEditor;
 		effect::GameplayEffectEditor m_effectEditor;
 		stage::GimmickMarkEditor m_gimmickMarkEditor;
+		/** 「Mirror Look」の中身（鏡の面を手前に向ける傾き・縁取り） */
+		stage::MirrorLookEditor m_mirrorLookEditor;
 		stage::GoalEditor m_goalEditor;
 		/** 「Stage Start」の中身 */
 		stage::StartEditor m_startEditor;

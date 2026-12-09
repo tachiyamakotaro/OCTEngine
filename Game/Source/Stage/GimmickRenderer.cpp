@@ -107,10 +107,12 @@ namespace app
 			}
 
 			// 反射鏡：表(+Y)が鏡の法線を向くように回す
+			// 鏡の面がどの向きでも見えるように、面を少し手前（カメラ側）にも傾ける（MirrorShape::MakeRotation）
+			const MirrorShape& mirrorShape = m_config.lightMirror;
 			for (const LightMirror& mirror : stage.GetGimmicks().View<LightMirror>())
 			{
-				Put(ModelKind::LightMirror, mirror.center, 0.0f, mirror.angleDeg,
-					Vector3(mirror.length, m_config.lightMirrorThickness, m_config.lightMirrorDepth));
+				PutRotated(ModelKind::LightMirror, mirror.center, 0.0f, mirrorShape.MakeRotation(mirror.angleDeg),
+					mirrorShape.MakeSize(mirror.length));
 			}
 
 			// 光は半透明にするため、LightBeamRenderer が描く（ここでは描かない）
@@ -226,11 +228,19 @@ namespace app
 			const ModelKind kind, const math::Vec2& center, const float z, const float angleDeg,
 			const Vector3& size, const bool isReflectable)
 		{
+			Quaternion rotation;
+			rotation.SetRotationDegZ(angleDeg);
+			PutRotated(kind, center, z, rotation, size, isReflectable);
+		}
+
+
+		void GimmickRenderer::PutRotated(
+			const ModelKind kind, const math::Vec2& center, const float z, const Quaternion& rotation,
+			const Vector3& size, const bool isReflectable)
+		{
 			const float unit = m_config.modelSize;
 			const Vector3 position(center.x, center.y, z);
 			const Vector3 scale(size.x / unit, size.y / unit, size.z / unit);
-			Quaternion rotation;
-			rotation.SetRotationDegZ(angleDeg);
 
 			const int index = static_cast<int>(kind);
 			ModelRender& model = m_pools[index].Acquire();

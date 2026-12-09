@@ -19,6 +19,7 @@
 #pragma once
 #include "Source/Core/Math/Rect.h"
 #include "Source/Render/IceRenderer.h"
+#include "Source/Stage/Mirror/MirrorShape.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -110,7 +111,6 @@ namespace app
 				float receiverDepth = 60.0f;
 				float lightPlatformDepth = 200.0f;
 				float lightSourceDepth = 40.0f;
-				float lightMirrorDepth = 80.0f;
 				float floorSwitchDepth = 70.0f;
 				float mistVentDepth = 80.0f;
 				float mirrorPlatformDepth = 200.0f;
@@ -124,8 +124,8 @@ namespace app
 				// ---- 大きさ ----
 				/** 光源の箱の一辺 */
 				float lightSourceSize = 30.0f;
-				/** 反射鏡の板の厚さ */
-				float lightMirrorThickness = 10.0f;
+				/** 反射鏡の形（厚さ・奥行き）と、鏡の面を手前に向ける傾き（鏡の縁取りも同じ値を使う） */
+				MirrorShape lightMirror;
 				/** 光の太さ（今は使っていない。光は LightBeamRenderer が半透明で描き、細い光の太さはそちらの Config の thinBeamWidth） */
 				float lightBeamThickness = 8.0f;
 				/** 奥の鏡の枠の太さ */
@@ -162,6 +162,10 @@ namespace app
 			 * @brief 設定を取得（ImGui での調整用）
 			 */
 			inline Config& GetConfig() { return m_config; }
+			/**
+			 * @brief 反射鏡の形と傾き（鏡の縁取りを同じ形・同じ傾きで置くときに使う）
+			 */
+			inline const MirrorShape& GetMirrorShape() const { return m_config.lightMirror; }
 			/**
 			 * @brief 今フレーム置いたモデルの数（本物 + 鏡に映った像）
 			 */
@@ -204,6 +208,12 @@ namespace app
 			 * @param isReflectable 鏡に映すか
 			 */
 			void Put(ModelKind kind, const math::Vec2& center, float z, float angleDeg, const Vector3& size, bool isReflectable = true);
+			/**
+			 * @brief モデルを1つ置く（回転をそのまま渡す。反射鏡のように Z 軸以外にも回すとき）
+			 * @param rotation 回転
+			 * @details そのほかの引数は Put と同じ
+			 */
+			void PutRotated(ModelKind kind, const math::Vec2& center, float z, const Quaternion& rotation, const Vector3& size, bool isReflectable = true);
 			/** 矩形にぴったり合うように置く */
 			void PutRect(ModelKind kind, const math::Rect& rect, float depth);
 			/** 奥の鏡の枠を置く */

@@ -24,7 +24,7 @@ namespace app
 			constexpr float DEFAULT_RAIL_HALF_LENGTH = 100.0f;
 
 			/**
-			 * 鏡の厚さの半分（見た目の厚さ GimmickRenderer の lightMirrorThickness = 10 の半分）
+			 * 鏡の厚さの半分（見た目の厚さ MirrorShape の thickness = 10 の半分）
 			 * 鏡と平行に進む光が、鏡の線からこの距離より近くを通ると、鏡の端（厚み）に当たって止まる
 			 */
 			constexpr float EDGE_HALF_THICKNESS = 5.0f;

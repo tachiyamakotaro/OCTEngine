@@ -94,6 +94,9 @@
     <Filter Include="Source\Stage\Mural">
       <UniqueIdentifier>{8bfd3354-ca22-4a02-9600-5666c77646dc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Stage\Mirror">
+      <UniqueIdentifier>{c502d7aa-4fd9-4da7-86d4-f68a8227ea6c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -554,6 +557,12 @@
     </ClCompile>
     <ClCompile Include="Source\Stage\Mural\MuralRenderer.cpp">
       <Filter>Source\Stage\Mural</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Stage\Mirror\MirrorLookEditor.cpp">
+      <Filter>Source\Stage\Mirror</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Stage\Mirror\MirrorOutlineRenderer.cpp">
+      <Filter>Source\Stage\Mirror</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1095,6 +1104,18 @@
     </ClInclude>
     <ClInclude Include="Source\Stage\Mural\MuralRenderer.h">
       <Filter>Source\Stage\Mural</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Mirror\MirrorLookEditor.h">
+      <Filter>Source\Stage\Mirror</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Mirror\MirrorOutlineParameter.h">
+      <Filter>Source\Stage\Mirror</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Mirror\MirrorOutlineRenderer.h">
+      <Filter>Source\Stage\Mirror</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Mirror\MirrorShape.h">
+      <Filter>Source\Stage\Mirror</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
