@@ -1,4 +1,4 @@
-{
+﻿{
 	"gimmicks": [
 		{ "type": "EmitRay", "name": "R1_Lamp", "position": [700.0, 824.0], "angleDeg": -90.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
 		{ "type": "LightMirror", "name": "R1_Mirror", "center": [700.0, 375.0], "angleDeg": 0.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 700.0, "railMaxX": 700.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
@@ -20,6 +20,7 @@
 		{ "type": "LightMirror", "name": "Mirror5", "center": [4550.0, 1400.0], "angleDeg": 225.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 1100.0, "railMaxX": 1100.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "Mirror6", "center": [5350.0, 1400.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 1900.0, "railMaxX": 1900.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "Mirror7", "center": [5350.0, 1725.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 1900.0, "railMaxX": 1900.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
-		{ "type": "LightMirror", "name": "Mirror8", "center": [2075.0, 950.0], "angleDeg": 90.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2475.0, "railMaxX": 2475.0, "isCameraFocus": false, "focusAngleDeg": 0.0 }
+		{ "type": "LightMirror", "name": "Mirror8", "center": [2075.0, 950.0], "angleDeg": 90.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2475.0, "railMaxX": 2475.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
+		{ "type": "KillZone", "name": "KillZone_IceShaft", "position": [1850.0, -1100.0], "size": [1250.0, 1050.0] }
 	]
 }

@@ -358,6 +358,7 @@
     <ClCompile Include="Source\Stage\Gimmick\IceBlock.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\Indicator.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\InvisibleFloor.cpp" />
+    <ClCompile Include="Source\Stage\Gimmick\KillZone.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\LightMirror.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\LightPlatform.cpp" />
     <ClCompile Include="Source\Stage\Gimmick\LightReceiver.cpp" />
@@ -537,6 +538,7 @@
     <ClInclude Include="Source\Stage\Gimmick\IceBlock.h" />
     <ClInclude Include="Source\Stage\Gimmick\Indicator.h" />
     <ClInclude Include="Source\Stage\Gimmick\InvisibleFloor.h" />
+    <ClInclude Include="Source\Stage\Gimmick\KillZone.h" />
     <ClInclude Include="Source\Stage\Gimmick\LightMirror.h" />
     <ClInclude Include="Source\Stage\Gimmick\LightPlatform.h" />
     <ClInclude Include="Source\Stage\Gimmick\LightReceiver.h" />

@@ -15,7 +15,7 @@
 		{ "type": "HiddenFloor", "name": "R2_Stone3", "position": [3125.0, 1700.0], "size": [126.0, 25.0], "isSolidWhenHidden": true, "revealDistance": 120.0, "revealSoftWidth": 140.0 },
 		{ "type": "IceBlock", "name": "R2_IceWall", "position": [3900.0, 1575.0], "size": [80.0, 675.0], "kind": "Melt", "isCameraFocus": true, "meltTime": 1.0, "cellSize": 10.0, "heatRadius": 40.0, "heatGrowSpeed": 30.0, "maxHeatRadius": 150.0, "vanishTime": 3.0, "afterglowTime": 0.8, "coolTime": 1.5, "passWidth": 60.0, "passHeight": 130.0 },
 		{ "type": "Checkpoint", "name": "Checkpoint2", "position": [5050.0, 2100.0], "size": [80.0, 200.0] },
-		{ "type": "Goal", "name": "Goal", "position": [9150.0, 2103.0], "size": [150.0, 250.0] },
+		{ "type": "Goal", "name": "Goal", "position": [10025.0, 2375.0], "size": [150.0, 250.0] },
 		{ "type": "LightMirror", "name": "Mirror1", "center": [2775.0, 2050.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2775.0, "railMaxX": 2775.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "Mirror3", "center": [3800.0, 1825.0], "angleDeg": 225.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": true, "hasRail": true, "railMinX": 3800.0, "railMaxX": 3877.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "R2_DentMirror", "center": [3800.0, 2150.0], "angleDeg": 225.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 3800.0, "railMaxX": 3800.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
@@ -54,6 +54,13 @@
 		{ "type": "LightMirror", "name": "Mirror23", "center": [8350.0, 1950.0], "angleDeg": 315.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 8350.0, "railMaxX": 8350.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "FrontWall", "name": "FrontWall1", "position": [2300.0, 675.0], "size": [2672.0, 2202.0], "darkZone": "R2_Dark", "fadeTime": 0.35, "colorR": 0.205, "colorG": 0.206, "colorB": 0.162, "stoneScale": 140.0, "edgeFeather": 8.0, "rimWidth": 40.0 },
 		{ "type": "MovingBlock", "name": "R2_SolarGate", "position": [4745.0, 1150.0], "size": [200.0, 225.0], "moveOffset": [0.0, 1200.0], "moveSpeed": 200.0, "panelSide": 2, "panelLength": 0.0, "chargeTime": 1.5, "runTime": 6.5, "hasFrontPanel": true, "isCameraFocus": false },
-		{ "type": "MovingBlock", "name": "MovingBlock1", "position": [6075.0, 2056.0], "size": [600.0, 30.0], "moveOffset": [400.0, 0.0], "moveSpeed": 200.0, "panelSide": 1, "panelLength": 0.0, "chargeTime": 2.0, "runTime": 4.0, "hasFrontPanel": false, "isCameraFocus": false }
+		{ "type": "MovingBlock", "name": "MovingBlock1", "position": [6075.0, 2056.0], "size": [600.0, 30.0], "moveOffset": [400.0, 0.0], "moveSpeed": 200.0, "panelSide": 1, "panelLength": 0.0, "chargeTime": 2.0, "runTime": 4.0, "hasFrontPanel": false, "isCameraFocus": false },
+		{ "type": "MovingBlock", "name": "R3_SolarKick", "position": [9525.0, 1900.0], "size": [100.0, 794.0], "moveOffset": [0.0, 675.0], "moveSpeed": 300.0, "panelSide": 2, "panelLength": 0.0, "chargeTime": 1.5, "runTime": 3.0, "hasFrontPanel": true, "isCameraFocus": false },
+		{ "type": "EmitRay", "name": "R3_SolarLamp", "position": [9300.0, 2799.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
+		{ "type": "LightMirror", "name": "R3_SolarLampMirror", "center": [9300.0, 2100.0], "angleDeg": 315.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 9300.0, "railMaxX": 9300.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
+		{ "type": "Checkpoint", "name": "Checkpoint3", "position": [9025.0, 2100.0], "size": [80.0, 200.0] },
+		{ "type": "KillZone", "name": "KillZone_DarkPit", "position": [2600.0, -1100.0], "size": [2850.0, 1900.0] },
+		{ "type": "KillZone", "name": "KillZone_FerryPit", "position": [5450.0, -1100.0], "size": [4411.0, 2309.0] },
+		{ "type": "KillZone", "name": "KillZone1", "position": [-1050.0, 1250.0], "size": [2121.0, 650.0] }
 	]
 }

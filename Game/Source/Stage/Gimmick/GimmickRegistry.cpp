@@ -38,6 +38,8 @@ namespace app
 				{ "Invisible Floor", "InvisibleFloor", [](const math::Vec2& p) { return std::make_unique<InvisibleFloor>("", p.x, p.y, 150.0f, 25.0f); } },
 				{ "Checkpoint", "Checkpoint", [](const math::Vec2& p) { return std::make_unique<Checkpoint>("", p.x, p.y, 80.0f, 200.0f); } },
 				{ "Warp", "Warp", [](const math::Vec2& p) { return std::make_unique<WarpZone>("", p.x, p.y, 150.0f, 200.0f, p.x - 300.0f, p.y); } },
+				// 奈落の穴に置く、触れたら死ぬ範囲（見えない・当たり判定なし）
+				{ "Kill Zone", "KillZone", [](const math::Vec2& p) { return std::make_unique<KillZone>("", p.x, p.y, 300.0f, 100.0f); } },
 				{ "Lamp", "Lamp", [](const math::Vec2& p) { return std::make_unique<Indicator>("", p.x, p.y, 40.0f, 30.0f, ""); } },
 				{ "Goal", "Goal", [](const math::Vec2& p) { return std::make_unique<Goal>("", p.x, p.y, 150.0f, 250.0f); } },
 				{ "Magnifier", "Magnifier", [](const math::Vec2& p) { return std::make_unique<Magnifier>("", p.x, p.y, 0.0f); } },

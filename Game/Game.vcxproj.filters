@@ -564,6 +564,9 @@
     <ClCompile Include="Source\Stage\Mirror\MirrorOutlineRenderer.cpp">
       <Filter>Source\Stage\Mirror</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Stage\Gimmick\KillZone.cpp">
+      <Filter>Source\Stage\Gimmick</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -1116,6 +1119,9 @@
     </ClInclude>
     <ClInclude Include="Source\Stage\Mirror\MirrorShape.h">
       <Filter>Source\Stage\Mirror</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\Gimmick\KillZone.h">
+      <Filter>Source\Stage\Gimmick</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

@@ -111,6 +111,8 @@ namespace app
 			const WarpZone* FindWarpZone(const math::Rect& body) const;
 			/** @brief 体が触れているゴール（なければ nullptr） */
 			const Goal* FindGoal(const math::Rect& body) const;
+			/** @brief 体が死亡判定の範囲（奈落の穴）に触れているか */
+			bool IsTouchingKillZone(const math::Rect& body) const;
 
 
 		public:

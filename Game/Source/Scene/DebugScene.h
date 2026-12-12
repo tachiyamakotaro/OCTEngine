@@ -136,6 +136,8 @@ namespace app
 		void PlaySmokePuff(const Vector3& position, float scale);
 		/** 死亡・落下を見てリスタートする */
 		void UpdateRestart(float deltaTime);
+		/** 奈落に落ちたか（死亡判定の範囲に触れた・KILL_Y より下まで落ちた） */
+		bool IsInPit() const;
 		/** 時間制限を進めて、時間切れなら TIME UP を出し、少し待ってステージを最初からやり直す */
 		void UpdateTimer(float deltaTime);
 		/** ステージの制限時間で、時間制限を最初から数え直す */

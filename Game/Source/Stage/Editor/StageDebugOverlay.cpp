@@ -43,6 +43,7 @@ namespace app
 			const ImU32 OVERLAY_COLOR_MIRROR_PLATFORM_HIDDEN = IM_COL32(200, 225, 245, 90);
 			const ImU32 OVERLAY_COLOR_CHECKPOINT = IM_COL32(110, 230, 120, 120);
 			const ImU32 OVERLAY_COLOR_WARP = IM_COL32(170, 120, 255, 200);
+			const ImU32 OVERLAY_COLOR_KILL_ZONE = IM_COL32(255, 70, 60, 200);
 			const ImU32 OVERLAY_COLOR_INDICATOR_OFF = IM_COL32(90, 90, 100, 230);
 			const ImU32 OVERLAY_COLOR_INDICATOR_ON = IM_COL32(120, 255, 140, 255);
 			const ImU32 OVERLAY_COLOR_GOAL = IM_COL32(255, 200, 40, 230);
@@ -223,6 +224,12 @@ namespace app
 					{
 						painter.DashedRect(zone.rect, OVERLAY_COLOR_WARP, 10.0f);
 						painter.Line((zone.rect.min + zone.rect.max) * 0.5f, zone.destination, OVERLAY_COLOR_WARP, 1.0f);
+					}
+
+					// 死亡判定の範囲（赤い点線。ゲーム中は見えない）
+					for (const KillZone& zone : stage.GetGimmicks().View<KillZone>())
+					{
+						painter.DashedRect(zone.rect, OVERLAY_COLOR_KILL_ZONE, 10.0f);
 					}
 
 					// 合図のランプとゴール

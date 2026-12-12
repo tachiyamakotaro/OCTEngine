@@ -28,7 +28,7 @@ namespace
 {
 	/** プレイヤーの開始位置（足元。JSON の "playerStart" を読むまでの仮の値） */
 	const app::math::Vec2 PLAYER_START_POSITION = { 230.0f, 0.0f };
-	/** これより下に落ちたら死亡 */
+	/** これより下に落ちたら死亡（死亡判定の範囲 KillZone を置き忘れた穴でも、ここまで落ちたら死ぬ） */
 	constexpr float KILL_Y = -1000.0f;
 	/** 死んでからリスタートするまでの時間 */
 	constexpr float RESTART_DELAY = 2.0f;
@@ -682,7 +682,8 @@ namespace app
 	void DebugScene::UpdateRestart(const float deltaTime)
 	{
 		// 奈落に落ちたら死亡
-		if (m_player.GetPosition().y < KILL_Y)
+		const bool isInPit = IsInPit();
+		if (isInPit)
 		{
 			m_player.GetStatus()->Kill();
 		}
@@ -695,11 +696,11 @@ namespace app
 			return;
 		}
 
-		// プレイログ：死んだ最初のフレームで1回だけ記録する（奈落より下にいれば奈落、それ以外は落下ダメージ）
+		// プレイログ：死んだ最初のフレームで1回だけ記録する（奈落に落ちていれば奈落、それ以外は落下ダメージ）
 		if (!m_isDeathLogged)
 		{
 			const app::math::Vec2 position = m_player.GetPosition();
-			const app::playlog::DeathCause cause = (position.y < KILL_Y)
+			const app::playlog::DeathCause cause = isInPit
 				? app::playlog::DeathCause::Pit
 				: app::playlog::DeathCause::Damage;
 			app::playlog::PlayLog::Get().RecordDeath(cause, position);
@@ -714,6 +715,22 @@ namespace app
 			// 仕掛けは今の状態のまま（溶かした氷・回した鏡・開いた扉などは戻さない）
 			RestartPlayers(false);
 		}
+	}
+
+
+	bool DebugScene::IsInPit() const
+	{
+		// 死亡判定の範囲を置き忘れた穴でも、ずっと下まで落ちたら死ぬ
+		if (m_player.GetPosition().y < KILL_Y)
+		{
+			return true;
+		}
+		// デバッグでつかんで動かしている間は、死亡判定の範囲に触れても死なない（離したあとで反応する）
+		if (m_isDraggingPlayer)
+		{
+			return false;
+		}
+		return m_stage.IsTouchingKillZone(m_player.GetController().GetBounds());
 	}
 
 

@@ -1,4 +1,4 @@
-{
+﻿{
 	"gimmicks": [
 		{ "type": "EmitRay", "name": "R1_RedLamp", "position": [400.0, 599.0], "angleDeg": -90.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "Red" },
 		{ "type": "LightMirror", "name": "R1_Mirror", "center": [400.0, 60.0], "angleDeg": 0.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 400.0, "railMaxX": 400.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
@@ -34,6 +34,7 @@
 		{ "type": "LightMirror", "name": "Mirror4", "center": [6225.0, 1425.0], "angleDeg": 135.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": -550.0, "railMaxX": -550.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "ColorReceiver", "name": "ColorReceiver2", "position": [6700.0, 1400.0], "size": [30.0, 40.0], "requiredColor": "Red" },
 		{ "type": "Door", "name": "Door2", "position": [6725.0, 1475.0], "size": [40.0, 425.0], "requiredReceivers": ["ColorReceiver2"], "openSpeed": 2.0, "openDelay": 0.0, "isLatch": true, "isCameraFocus": false },
-		{ "type": "LightMirror", "name": "Mirror2", "center": [2975.0, 60.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2975.0, "railMaxX": 3175.0, "isCameraFocus": false, "focusAngleDeg": 0.0 }
+		{ "type": "LightMirror", "name": "Mirror2", "center": [2975.0, 60.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 2975.0, "railMaxX": 3175.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
+		{ "type": "KillZone", "name": "KillZone_LiftRoom", "position": [5475.0, -1100.0], "size": [1900.0, 1650.0] }
 	]
 }

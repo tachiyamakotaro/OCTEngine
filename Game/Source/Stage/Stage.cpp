@@ -168,6 +168,19 @@ namespace app
 		}
 
 
+		bool Stage::IsTouchingKillZone(const math::Rect& body) const
+		{
+			for (const KillZone& zone : m_gimmicks.View<KillZone>())
+			{
+				if (body.Overlaps(zone.rect))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+
 		void Stage::QueryOverlap(const math::Rect& box, std::vector<math::Rect>& out) const
 		{
 			m_gimmicks.QueryOverlap(box, out);

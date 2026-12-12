@@ -22,6 +22,7 @@
 #include "Gimmick/IceBlock.h"
 #include "Gimmick/Indicator.h"
 #include "Gimmick/InvisibleFloor.h"
+#include "Gimmick/KillZone.h"
 #include "Gimmick/LightMirror.h"
 #include "Gimmick/LightPlatform.h"
 #include "Gimmick/LightReceiver.h"

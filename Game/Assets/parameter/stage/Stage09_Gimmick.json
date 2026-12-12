@@ -1,4 +1,4 @@
-{
+﻿{
 	"gimmicks": [
 		{ "type": "EmitRay", "name": "R1_Lamp", "position": [-100.0, 674.0], "angleDeg": -90.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "Red" },
 		{ "type": "LightMirror", "name": "R1_Mirror", "center": [-100.0, 60.0], "angleDeg": 0.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": -100.0, "railMaxX": -100.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
@@ -44,11 +44,21 @@
 		{ "type": "LightMirror", "name": "Mirror17", "center": [5605.0, 2075.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 5605.0, "railMaxX": 5780.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "Mirror18", "center": [5755.0, 2550.0], "angleDeg": 225.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": true, "hasRail": true, "railMinX": 5605.0, "railMaxX": 5755.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "ColorReceiver", "name": "ColorReceiver4", "position": [6255.0, 2875.0], "size": [40.0, 30.0], "requiredColor": "Blue" },
-		{ "type": "Door", "name": "Door4", "position": [6380.0, 2275.0], "size": [40.0, 329.0], "requiredReceivers": ["ColorReceiver4"], "openSpeed": 2.0, "openDelay": 0.0, "isLatch": false, "isCameraFocus": false },
+		{ "type": "Door", "name": "Door4", "position": [6380.0, 2375.0], "size": [40.0, 329.0], "requiredReceivers": ["ColorReceiver4"], "openSpeed": 2.0, "openDelay": 0.0, "isLatch": true, "isCameraFocus": false },
 		{ "type": "IceBlock", "name": "IceWall2", "position": [6105.0, 2275.0], "size": [80.0, 657.0], "kind": "Melt", "isCameraFocus": false, "meltTime": 0.5, "cellSize": 10.0, "heatRadius": 40.0, "heatGrowSpeed": 30.0, "maxHeatRadius": 150.0, "vanishTime": 3.0, "afterglowTime": 0.8, "coolTime": 1.5, "passWidth": 60.0, "passHeight": 130.0 },
 		{ "type": "LightMirror", "name": "Mirror19", "center": [6005.0, 2550.0], "angleDeg": 135.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 6005.0, "railMaxX": 6180.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "Mirror20", "center": [6005.0, 2325.0], "angleDeg": 315.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 6005.0, "railMaxX": 6180.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
 		{ "type": "LightMirror", "name": "Mirror21", "center": [6280.0, 2325.0], "angleDeg": 135.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 6280.0, "railMaxX": 6455.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
-		{ "type": "Goal", "name": "Goal1", "position": [6855.0, 2600.0], "size": [150.0, 250.0] }
+		{ "type": "Goal", "name": "Goal1", "position": [7400.0, 3775.0], "size": [150.0, 250.0] },
+		{ "type": "MovingBlock", "name": "R3_SolarKickL", "position": [6800.0, 2575.0], "size": [100.0, 600.0], "moveOffset": [0.0, 250.0], "moveSpeed": 250.0, "panelSide": 2, "panelLength": 0.0, "chargeTime": 2.5, "runTime": 5.0, "hasFrontPanel": true, "isCameraFocus": false },
+		{ "type": "MovingBlock", "name": "R3_SolarKickR", "position": [7175.0, 2410.0], "size": [100.0, 600.0], "moveOffset": [0.0, 250.0], "moveSpeed": 250.0, "panelSide": 3, "panelLength": 0.0, "chargeTime": 2.5, "runTime": 5.0, "hasFrontPanel": true, "isCameraFocus": false },
+		{ "type": "EmitRay", "name": "R3_SolarLampR", "position": [7624.0, 2585.0], "angleDeg": 180.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
+		{ "type": "Checkpoint", "name": "R3_CheckpointGoal", "position": [6430.0, 2425.0], "size": [80.0, 200.0] },
+		{ "type": "EmitRay", "name": "R3_SolarLampL", "position": [6500.0, 2931.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
+		{ "type": "LightMirror", "name": "R3_SolarMirrorL", "center": [6500.0, 2485.0], "angleDeg": 0.0, "length": 80.0, "isDoubleSided": false, "isRotatable": true, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 6500.0, "railMaxX": 6500.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
+		{ "type": "LightMirror", "name": "R3_SolarFixedL1", "center": [6725.0, 2485.0], "angleDeg": 45.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 6725.0, "railMaxX": 6725.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
+		{ "type": "LightMirror", "name": "R3_SolarFixedL2", "center": [6725.0, 2750.0], "angleDeg": 225.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 6725.0, "railMaxX": 6725.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
+		{ "type": "KillZone", "name": "KillZone_FerryPit", "position": [2025.0, -1100.0], "size": [1850.0, 1600.0] },
+		{ "type": "KillZone", "name": "KillZone_Room3", "position": [3875.0, -1100.0], "size": [3850.0, 2850.0] }
 	]
 }

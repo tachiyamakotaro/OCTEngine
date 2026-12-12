@@ -18,8 +18,8 @@
 		{ "type": "StageBlock", "name": "Block15", "position": [-675.0, 2575.0], "size": [403.0, 50.0] },
 		{ "type": "StageBlock", "name": "Block16", "position": [3550.0, 1225.0], "size": [200.0, 50.0] },
 		{ "type": "StageBlock", "name": "Block2", "position": [5450.0, 2046.0], "size": [250.0, 50.0] },
-		{ "type": "StageBlock", "name": "Block22", "position": [5225.0, 2800.0], "size": [4325.0, 515.0] },
-		{ "type": "StageBlock", "name": "Block23", "position": [8850.0, 900.0], "size": [600.0, 1203.0] },
+		{ "type": "StageBlock", "name": "Block22", "position": [5225.0, 2800.0], "size": [4002.0, 515.0] },
+		{ "type": "StageBlock", "name": "Block23", "position": [8850.0, 900.0], "size": [400.0, 1203.0] },
 		{ "type": "StageBlock", "name": "Block3", "position": [4025.0, 1825.0], "size": [146.0, 20.0] },
 		{ "type": "StageBlock", "name": "R2_LowFloor", "position": [1920.0, 1050.0], "size": [260.0, 420.0] },
 		{ "type": "StageBlock", "name": "R2_ShaftHang", "position": [1920.0, 1690.0], "size": [60.0, 760.0] },
@@ -34,7 +34,10 @@
 		{ "type": "StageBlock", "name": "R2_DarkPitStone", "position": [3300.0, 1150.0], "size": [100.0, 25.0] },
 		{ "type": "StageBlock", "name": "R2_IceShaftStep1", "position": [4222.0, 1270.0], "size": [120.0, 220.0] },
 		{ "type": "StageBlock", "name": "R2_IceShaftStep2", "position": [4342.0, 1270.0], "size": [120.0, 110.0] },
-		{ "type": "StageBlock", "name": "R3_RightWall", "position": [9450.0, 900.0], "size": [100.0, 1950.0] },
-		{ "type": "StageBlock", "name": "Block11", "position": [4675.0, 2850.0], "size": [75.0, 465.0] }
+		{ "type": "StageBlock", "name": "R3_RightWall", "position": [10325.0, 275.0], "size": [100.0, 3225.0] },
+		{ "type": "StageBlock", "name": "Block11", "position": [4675.0, 2850.0], "size": [75.0, 465.0] },
+		{ "type": "StageBlock", "name": "R3_GoalWallL", "position": [9225.0, 2800.0], "size": [100.0, 700.0] },
+		{ "type": "StageBlock", "name": "R3_GoalCeiling", "position": [9325.0, 3400.0], "size": [1000.0, 100.0] },
+		{ "type": "StageBlock", "name": "R3_GoalTower", "position": [9850.0, 875.0], "size": [475.0, 1500.0] }
 	]
 }
