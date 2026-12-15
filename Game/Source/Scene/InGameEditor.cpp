@@ -10,14 +10,15 @@
 #include "Source/Camera/EventCamera.h"
 #include "Source/Camera/GameCamera.h"
 #include "Source/Core/IrisWipe.h"
-#include "Source/Stage/Goal/ClearSequence.h"
-#include "Source/Stage/Goal/GoalGateRenderer.h"
-#include "Source/Render/DarknessRenderer.h"
 #include "Source/Effect/GameplayEffectPlayer.h"
+#include "Source/Render/DarknessRenderer.h"
 #include "Source/Sound/GameplaySEPlayer.h"
 #include "Source/Stage/Editor/StageDebugOverlay.h"
 #include "Source/Stage/GimmickMarkRenderer.h"
 #include "Source/Stage/GimmickRenderer.h"
+#include "Source/Stage/Goal/ClearSequence.h"
+#include "Source/Stage/Goal/GoalGateRenderer.h"
+#include "Source/Stage/Mirror/MirrorOutlineRenderer.h"
 #include "Source/Stage/Mural/MuralRenderer.h"
 #include "Source/Stage/Stage.h"
 #include "Source/Stage/StageCatalog.h"
@@ -196,6 +197,11 @@ namespace app
 		if (ImGui::CollapsingHeader("Gimmick Marks"))
 		{
 			m_gimmickMarkEditor.Draw(*m_targets.gimmickMarkRenderer);
+		}
+		// ---- 反射鏡の見え方（面を手前に向ける傾き・縁取り） ----
+		if (ImGui::CollapsingHeader("Mirror Look") && m_targets.mirrorOutlineRenderer != nullptr)
+		{
+			m_mirrorLookEditor.Draw(m_targets.gimmickRenderer->GetConfig().lightMirror, *m_targets.mirrorOutlineRenderer);
 		}
 		// ---- ゴールの門とクリアの演出（扉が開く・丸く閉じるフェード） ----
 		if (ImGui::CollapsingHeader("Goal"))

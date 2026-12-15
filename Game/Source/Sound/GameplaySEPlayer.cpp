@@ -208,7 +208,9 @@ namespace app
 				Play(enSoundKind_PlayerClimbUp);
 				break;
 			case PlayerStateID::Dead:
-				Play(enSoundKind_PlayerDeath);
+				// 落ちてぶつかった「ドスッ」と「ドチャッ」を重ねて鳴らす（死ぬのは奈落か落下ダメージだけなので）
+				Play(enSoundKind_PlayerDeathImpact);
+				Play(enSoundKind_PlayerDeathSplat);
 				break;
 			default:
 				// 空中から地面のステートに移った = 着地（少しの段差を降りただけなら鳴らさない）

@@ -31,6 +31,8 @@ namespace app
 		enSoundKind_PlayerClimbUp,		// 崖を登る
 		enSoundKind_PlayerDamage,		// ダメージを受けた
 		enSoundKind_PlayerDeath,		// 死亡（HP0・奈落）
+		enSoundKind_PlayerDeathImpact,	// 死亡：落ちてぶつかった「ドスッ」（体が当たる重い音。DeathSplat と重ねて鳴らす）
+		enSoundKind_PlayerDeathSplat,	// 死亡：落ちてぶつかった「ドチャッ」（つぶれる湿った音）
 		enSoundKind_PlayerRespawn,		// リスタートして再開した
 
 		// --- ギミック：反射鏡 ---
@@ -82,11 +84,11 @@ namespace app
 	{
 		switch (kind)
 		{
-		// --- UI: 汎用操作 ---
+			// --- UI: 汎用操作 ---
 		case enSoundKind_ButtonBack:			return "Assets/sound/SE/controller/buttonBack.wav";
 		case enSoundKind_ButtonEnter:			return "Assets/sound/SE/controller/buttonEnter.wav";
 		case enSoundKind_CursorMove:			return "Assets/sound/SE/controller/cursorMove.wav";
-		// --- プレイヤー ---
+			// --- プレイヤー ---
 		case enSoundKind_PlayerFootstep:		return "Assets/sound/SE/player/footstep.wav";
 		case enSoundKind_PlayerJump:			return "Assets/sound/SE/player/jump.wav";
 		case enSoundKind_PlayerLand:			return "Assets/sound/SE/player/land.wav";
@@ -95,30 +97,32 @@ namespace app
 		case enSoundKind_PlayerClimbUp:			return "Assets/sound/SE/player/climbUp.wav";
 		case enSoundKind_PlayerDamage:			return "Assets/sound/SE/player/damage.wav";
 		case enSoundKind_PlayerDeath:			return "Assets/sound/SE/player/death.wav";
+		case enSoundKind_PlayerDeathImpact:		return "Assets/sound/SE/player/deathImpact.wav";
+		case enSoundKind_PlayerDeathSplat:		return "Assets/sound/SE/player/deathSplat.wav";
 		case enSoundKind_PlayerRespawn:			return "Assets/sound/SE/player/respawn.wav";
-		// --- ギミック：反射鏡 ---
+			// --- ギミック：反射鏡 ---
 		case enSoundKind_MirrorRotate:			return "Assets/sound/SE/gimmick/mirrorRotate.wav";
 		case enSoundKind_MirrorGrab:			return "Assets/sound/SE/gimmick/mirrorGrab.wav";
 		case enSoundKind_MirrorSlide:			return "Assets/sound/SE/gimmick/mirrorSlide.wav";
-		// --- ギミック：光 ---
+			// --- ギミック：光 ---
 		case enSoundKind_ReceiverOn:			return "Assets/sound/SE/gimmick/receiverOn.wav";
 		case enSoundKind_ReceiverOff:			return "Assets/sound/SE/gimmick/receiverOff.wav";
 		case enSoundKind_LightPlatformOn:		return "Assets/sound/SE/gimmick/lightPlatformOn.wav";
 		case enSoundKind_IndicatorOn:			return "Assets/sound/SE/gimmick/indicatorOn.wav";
-		// --- ギミック：扉・スイッチ・霧 ---
+			// --- ギミック：扉・スイッチ・霧 ---
 		case enSoundKind_DoorOpen:				return "Assets/sound/SE/gimmick/doorOpen.wav";
 		case enSoundKind_DoorClose:				return "Assets/sound/SE/gimmick/doorClose.wav";
 		case enSoundKind_DoorRumble:			return "Assets/sound/SE/gimmick/doorRumble.wav";
 		case enSoundKind_SwitchOn:				return "Assets/sound/SE/gimmick/switchOn.wav";
 		case enSoundKind_MistBurst:				return "Assets/sound/SE/gimmick/mistBurst.wav";
 		case enSoundKind_MirrorPlatformReveal:	return "Assets/sound/SE/gimmick/mirrorPlatformReveal.wav";
-		// --- 進行 ---
+			// --- 進行 ---
 		case enSoundKind_Warp:					return "Assets/sound/SE/progress/warp.wav";
 		case enSoundKind_Checkpoint:			return "Assets/sound/SE/progress/checkpoint.wav";
 		case enSoundKind_Goal:					return "Assets/sound/SE/progress/goal.wav";
 		case enSoundKind_TimerTick:				return "Assets/sound/SE/progress/timerTick.wav";
 		case enSoundKind_TimeUp:				return "Assets/sound/SE/progress/timeUp.wav";
-		// --- BGM ---
+			// --- BGM ---
 		case enSoundKind_InGame:				return "Assets/sound/BGM/inGame.wav";
 		case enSoundKind_Title:					return "Assets/sound/BGM/title.wav";
 		case enSoundKind_Result:				return "Assets/sound/BGM/result.wav";
@@ -139,6 +143,8 @@ namespace app
 		case enSoundKind_MirrorSlide:			return 0.7f;
 		case enSoundKind_ReceiverOff:			return 0.7f;
 		case enSoundKind_DoorRumble:			return 1.0f;
+		case enSoundKind_PlayerDeathImpact:		return 0.1f;
+		case enSoundKind_PlayerDeathSplat:		return 1.0f;
 		default:								return 1.0f;
 		}
 	}
