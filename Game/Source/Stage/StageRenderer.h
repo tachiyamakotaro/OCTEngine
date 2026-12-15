@@ -55,7 +55,7 @@ namespace app
 				/** ソーラーパネルのモデルのパス（modelPath と同じ形・大きさ・原点。テクスチャは真っ白で、模様はシェーダーで描く） */
 				std::string solarPanelModelPath = "Assets/modelData/solar_panel.tkm";
 				/** 動く床・動く壁の本体の色（電気が空のとき。緑茶のような、緑がかった濃い黄色。本体は光らないので glow は使わない） */
-				GlowColor bodyEmptyColor = { { 0.42f, 0.45f, 0.12f }, 0.0f };
+				GlowColor bodyEmptyColor = { { 0.45f, 0.38f, 0.06f }, 0.0f };
 				/** 動く床・動く壁の本体の色（電気が満タンのとき。黄色。たまった量に合わせて bodyEmptyColor からこの色に変わっていく） */
 				GlowColor bodyFullColor = { { 1.0f, 0.85f, 0.10f }, 0.0f };
 				/** ソーラーパネルのセルの色（電気が空のとき。黒。glow = セルが自分で光る強さ） */
