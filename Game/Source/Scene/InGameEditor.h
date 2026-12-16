@@ -10,6 +10,7 @@
 #include "Source/Render/BloomEditor.h"
 #include "Source/Render/DarknessEditor.h"
 #include "Source/Render/OutlineEditor.h"
+#include "Source/Replay/ReplayEditor.h"
 #include "Source/Sound/GameplaySEEditor.h"
 #include "Source/Stage/GimmickMarkEditor.h"
 #include "Source/Stage/Mirror/MirrorLookEditor.h"
@@ -157,6 +158,11 @@ namespace app
 
 		/** ステージを切り替えるか */
 		bool IsChangeStage() const { return changeStageIndex != NO_STAGE_CHANGE; }
+		/** プレイヤーやステージを動かすボタンが押されたか（押されたら、リプレイがずれるかもしれない） */
+		bool IsGameplayChanged() const
+		{
+			return isRestart || isClearStage || isReloadStage || isReplayStart || IsChangeStage() || isWarp;
+		}
 	};
 
 
@@ -244,5 +250,7 @@ namespace app
 		stage::BackgroundEditor m_backgroundEditor;
 		/** 「Murals」の中身 */
 		stage::MuralEditor m_muralEditor;
+		/** 「Replay」の中身（リプレイを見る・ファイルから読む） */
+		replay::ReplayEditor m_replayEditor;
 	};
 }

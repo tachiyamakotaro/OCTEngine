@@ -4,11 +4,12 @@
  */
 #include "stdafx.h"
 #include "Game.h"
+#include "imgui.h"
 #include "Source/Core/Fade.h"
 #include "Source/PlayLog/PlayLog.h"
+#include "Source/Replay/ReplaySystem.h"
 #include "Source/Scene/SceneManager.h"
 #include "Source/Sound/SoundManager.h"
-#include "imgui.h"
 
 
 
@@ -25,6 +26,7 @@ Game::~Game()
 	// プレイログ（インゲーム中にゲームを終えたときは、ここでファイルを作る）
 	app::playlog::PlayLog::Get().FinishPlay();
 	app::playlog::PlayLog::DestroyInstance();
+	app::replay::ReplaySystem::DestroyInstance();
 }
 
 
@@ -35,6 +37,8 @@ bool Game::Start()
 	app::core::Fade::Create();
 	// プレイログ（シーンより先に作る。シーンの管理とインゲームのシーンが使うため）
 	app::playlog::PlayLog::CreateInstance();
+	// リプレイ（シーンより先に作る。インゲームのシーンが使うため）
+	app::replay::ReplaySystem::CreateInstance();
 	app::SceneManager::CreateInstance();
 	return true;
 }

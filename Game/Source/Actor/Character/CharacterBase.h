@@ -190,6 +190,12 @@ namespace app
 			 * @param deltaTime 経過時間（秒）
 			 */
 			void UpdateLogic(float deltaTime);
+			/**
+			 * @brief 経過時間を指定して1フレーム更新する（ゲームロジック＋モデル）
+			 * @param deltaTime 経過時間（秒）
+			 * @details リプレイでは、記録した経過時間で動かすためにこちらを使う（Update は今のフレームの経過時間で動かす）
+			 */
+			void UpdateFrame(float deltaTime);
 
 
 		public:

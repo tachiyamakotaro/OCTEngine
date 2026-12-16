@@ -14,6 +14,7 @@
 #include "Source/Core/DebugUI.h"
 #include "Source/Effect/EffectList.h"
 #include "Source/PlayLog/PlayLog.h"
+#include "Source/Replay/ReplaySystem.h"
 #include "Source/Save/SaveData.h"
 #include "Source/Scene/SceneManager.h"
 #include "Source/Sound/SoundManager.h"
@@ -42,6 +43,9 @@ namespace
 	 */
 	constexpr float CLEAR_FADE_TIME = 0.5f;
 
+	/** リプレイを始める・やめるときに、このステージを作り直すフェードの時間 */
+	constexpr float REPLAY_FADE_TIME = 0.3f;
+
 	/** マウスでプレイヤーをつかむとき、体の箱をどれだけ広げてつかめるようにするか */
 	constexpr float PLAYER_PICK_MARGIN = 20.0f;
 	/** プレイヤーをつかんでいる間、画面の端からこのピクセル以内にマウスがあると、カメラがその向きへ動く */
@@ -55,6 +59,7 @@ namespace app
 {
 	DebugScene::DebugScene()
 		: m_inputDevice(0)
+		, m_frameInput()
 		, m_playerStartPosition(PLAYER_START_POSITION)
 		, m_respawnPosition(PLAYER_START_POSITION)
 		, m_stageMessages()
@@ -72,15 +77,33 @@ namespace app
 	{}
 
 
+	DebugScene::~DebugScene()
+	{
+		// リプレイ：記録していたら、ここまでの記録をファイルに書き出す（クリア・タイトルへ戻る・リプレイを見る・ゲームを終える）
+		if (app::replay::ReplaySystem::IsCreated())
+		{
+			app::replay::ReplaySystem::Get().EndStage();
+		}
+	}
+
+
 	bool DebugScene::Start()
 	{
 		// ステージ（今のステージの JSON を読む。どのファイルかは StageCatalog.h）
 		m_stageEditor.SetStageInfo(&app::stage::GetCurrentStageInfo());
 		LoadStage();
+		// リプレイ：再生が予約されていれば再生、なければここから記録する
+		app::replay::ReplaySystem::Get().BeginStage(app::stage::GetCurrentStageIndex(), app::stage::GetCurrentStageInfo().name);
+		const bool isReplay = app::replay::ReplaySystem::Get().IsPlaying();
+		// プレイログ：リプレイの再生中は記録しない（同じ死亡やクリアを二重に数えないように）
+		app::playlog::PlayLog::Get().SetSuspended(isReplay);
 		// プレイログ：ここからの記録はこのステージのもの
 		app::playlog::PlayLog::Get().StartStage(app::stage::GetCurrentStageInfo().name);
-		// 続きの記録：途中でやめても、このステージから続けられる
-		app::save::SaveProgress(app::stage::GetCurrentStageIndex());
+		// 続きの記録：途中でやめても、このステージから続けられる（リプレイの再生中は変えない）
+		if (!isReplay)
+		{
+			app::save::SaveProgress(app::stage::GetCurrentStageIndex());
+		}
 
 		// BGM
 		SoundManager::Get().PlayBGM(enSoundKind_InGame);
@@ -126,7 +149,8 @@ namespace app
 		m_overlay.isDrawLight = false;
 
 		// プレイヤー
-		m_player.SetInputDevice(&m_inputDevice);
+		// パッドの入力は直接読ませず、毎フレーム写しを入れる m_frameInput を読ませる（リプレイで記録の入力に差し替えるため）
+		m_player.SetInputDevice(&m_frameInput);
 		m_player.SetCollisionWorld(&m_stage);
 		m_player.SetPosition(m_playerStartPosition);
 
@@ -190,8 +214,6 @@ namespace app
 
 	void DebugScene::Update()
 	{
-		const float deltaTime = g_gameTime->GetFrameDeltaTime();
-
 		// デバッグ用の表示が OFF の間は、F1 / F2 / F3 / F5 も ImGui のウィンドウも使わない（見えないウィンドウを触らないように）
 		const bool isDebugUI = app::debug::IsDebugUIVisible();
 		if (isDebugUI)
@@ -199,6 +221,46 @@ namespace app
 			UpdateHotkeys();
 		}
 		ApplyTuning();
+
+		// ゲームを進める（記録中はいつも1回。リプレイの再生中は、早送りなら何回も・一時停止なら0回）
+		// 記録中は今のフレームを記録してそのまま使い、再生中は記録したフレーム（入力と経過時間）を使う
+		app::replay::ReplaySystem& replay = app::replay::ReplaySystem::Get();
+		// リプレイの再生中は、マウスでプレイヤーを動かせない（記録とずれるため）
+		const bool isPlayerDragEnabled = isDebugUI && !replay.IsPlaying();
+		const int stepCount = replay.GetStepCount();
+		float playedTime = 0.0f;
+		for (int i = 0; i < stepCount; ++i)
+		{
+			const app::replay::ReplayFrame frame = replay.NextFrame(MakeLiveFrame());
+			UpdateGameplay(frame, isPlayerDragEnabled);
+			playedTime += frame.deltaTime;
+		}
+
+		// 見た目（ゲームを進めた時間だけ進める。一時停止中は止まったまま）
+		UpdatePresentation(playedTime);
+
+		if (isDebugUI)
+		{
+			DrawImGui();
+		}
+	}
+
+
+	app::replay::ReplayFrame DebugScene::MakeLiveFrame() const
+	{
+		app::replay::ReplayFrame frame;
+		frame.deltaTime = g_gameTime->GetFrameDeltaTime();
+		frame.isTransitioning = SceneManager::GetInstance() != nullptr && SceneManager::GetInstance()->IsTransitioning();
+		frame.input = app::input::InputSnapshot::Capture(m_inputDevice);
+		return frame;
+	}
+
+
+	void DebugScene::UpdateGameplay(const app::replay::ReplayFrame& frame, const bool isPlayerDragEnabled)
+	{
+		const float deltaTime = frame.deltaTime;
+		// プレイヤーが読む入力（PlayerController はこれを読むだけなので、記録でも今の入力でも同じように動く）
+		m_frameInput.SetSnapshot(frame.input);
 
 		// 順番が大事：ステージ（光・扉・氷・足場）→ プレイヤー → 反射鏡の操作
 		// ギミック（暗がりの足場・動く足場・手前の壁）は、前のフレームのプレイヤーの位置を見る
@@ -216,7 +278,7 @@ namespace app
 		else
 		{
 			m_stage.Update(deltaTime, m_stageBodies);
-			UpdatePlayerActions(isDebugUI);
+			UpdatePlayerActions(deltaTime, isPlayerDragEnabled);
 		}
 
 		// つかんで動かしている間は、ワープ・ゴール・チェックポイントに触れても反応しない（離したあとで反応する）
@@ -238,17 +300,11 @@ namespace app
 		// クリアの演出（扉が開く → 丸く閉じる）の時間を進める
 		m_clearSequence.Update(deltaTime);
 		// ステージ開始の演出（小さい丸 → 丸が開く）の時間を進める
-		UpdateStartSequence(deltaTime);
-		UpdateTimer(deltaTime);
+		UpdateStartSequence(deltaTime, frame.isTransitioning);
+		UpdateTimer(deltaTime, frame.isTransitioning);
 		UpdateRestart(deltaTime);
 
-		m_stageRenderer.Update(m_stage);
-		m_gimmickRenderer.Update(m_stage);
-		m_goalGateRenderer.Update(m_stage, m_clearSequence, deltaTime);
-		m_gimmickMarkRenderer.Update(m_stage, deltaTime);
-		m_muralRenderer.Update(m_stage);
-		m_lightBeamRenderer.Update(m_stage);
-		m_colorLightRenderer.Update(m_stage, deltaTime);
+		// カメラ（イベントカメラが「寄っている間は動けない」を決めるので、ゲームを進めるほうで更新する）
 		// つかんで動かしている間は、プレイヤーを追いかけない（追いかけると、マウスの下のステージの位置がずれ続けてしまうため）
 		// 代わりに、マウスを画面の端に近づけたときだけカメラを動かす
 		if (m_isDraggingPlayer)
@@ -259,6 +315,18 @@ namespace app
 		{
 			UpdateCamera(deltaTime, false);
 		}
+	}
+
+
+	void DebugScene::UpdatePresentation(const float deltaTime)
+	{
+		m_stageRenderer.Update(m_stage);
+		m_gimmickRenderer.Update(m_stage);
+		m_goalGateRenderer.Update(m_stage, m_clearSequence, deltaTime);
+		m_gimmickMarkRenderer.Update(m_stage, deltaTime);
+		m_muralRenderer.Update(m_stage);
+		m_lightBeamRenderer.Update(m_stage);
+		m_colorLightRenderer.Update(m_stage, deltaTime);
 		// 背景も見えている所だけ置くので、カメラを動かしたあとに更新する
 		m_backgroundRenderer.Update(m_stage, *g_camera3D, m_gameCamera.GetParameter().isOrtho, deltaTime);
 		// 反射鏡の縁取り（線の太さを画面のピクセルで決めるので、カメラを動かしたあとに更新する。鏡と同じ形・傾きで置く）
@@ -284,11 +352,6 @@ namespace app
 			m_irisWipe.Update(closeRate, Vector3(center.x, center.y, 0.0f));
 		}
 		SceneLight::GetInstance()->Update();
-
-		if (isDebugUI)
-		{
-			DrawImGui();
-		}
 	}
 
 
@@ -324,6 +387,18 @@ namespace app
 
 	bool DebugScene::RequestScene(uint32_t& id, float& fadeTime)
 	{
+		// リプレイを始める・やめる・前に戻るときは、このステージを作り直す（次の Start で再生か記録が始まる）
+		if (app::replay::ReplaySystem::Get().IsRestartRequested())
+		{
+			id = DebugScene::ID();
+			fadeTime = REPLAY_FADE_TIME;
+			return true;
+		}
+		// リプレイの再生中は、ゴールしても次のステージへ進まない（最後まで再生したら止まる）
+		if (app::replay::ReplaySystem::Get().IsPlaying())
+		{
+			return false;
+		}
 		// クリアの演出（扉が開く → 丸く閉じる → 真っ暗で少し待つ）が終わったら移る
 		if (m_isCleared && m_clearSequence.IsFinished())
 		{
@@ -395,6 +470,11 @@ namespace app
 		m_stageEditor.SetStageInfo(&app::stage::GetCurrentStageInfo());
 		// プレイログ：ここからの記録は切り替えたステージのもの
 		app::playlog::PlayLog::Get().StartStage(app::stage::GetCurrentStageInfo().name);
+		// リプレイ：前のステージの記録を終えて、切り替えたステージの記録を始める
+		// （シーンを作り直していないので、最初からの再生とはずれるかもしれない印を付ける）
+		app::replay::ReplaySystem::Get().EndStage();
+		app::replay::ReplaySystem::Get().BeginStage(index, app::stage::GetCurrentStageInfo().name);
+		app::replay::ReplaySystem::Get().MarkDebugEdited();
 		// 続きの記録も切り替えたステージにする
 		app::save::SaveProgress(index);
 		ReloadStage();
@@ -469,6 +549,7 @@ namespace app
 			m_stageTimer.SetRunning(false);
 			// プレイログ：クリアタイム（今の挑戦で経った時間）
 			app::playlog::PlayLog::Get().RecordClear(app::playlog::PlayTime(m_stageTimer.GetElapsed()));
+			app::replay::ReplaySystem::Get().RecordEvent(app::replay::ReplayEventType::Clear);
 			// 鏡を引きずっていたら音を止めて、ゴールの音を鳴らす
 			m_sePlayer.StopLoops();
 			m_sePlayer.Play(enSoundKind_Goal);
@@ -528,6 +609,8 @@ namespace app
 			}
 			// つかむ（鏡を引きずっていたら離す）
 			m_isDraggingPlayer = true;
+			// リプレイ：つかんで動かした動きは入力ではないので、記録とずれるかもしれない印を付ける
+			app::replay::ReplaySystem::Get().MarkDebugEdited();
 			m_dragGrabOffset = m_player.GetPosition() - mouseWorld;
 			// カメラは今プレイヤーを見ているので、そこから動かし始める
 			m_dragCameraTarget = m_player.GetPosition();
@@ -594,6 +677,8 @@ namespace app
 
 	void DebugScene::DropPlayerAt(const app::math::Vec2& foot)
 	{
+		// リプレイ：入力ではない動きなので、記録とずれるかもしれない印を付ける（Ctrl + クリックのワープ・離したとき）
+		app::replay::ReplaySystem::Get().MarkDebugEdited();
 		// RestartPlayers と同じように、コントローラー・ステータス・ステートマシンを作り直す
 		// （速さ・落ちた高さ・崖つかまりなどが残っていると、置いた直後に落下ダメージを受けることがあるため）
 		// ステージの仕掛けは戻さない
@@ -704,6 +789,7 @@ namespace app
 				? app::playlog::DeathCause::Pit
 				: app::playlog::DeathCause::Damage;
 			app::playlog::PlayLog::Get().RecordDeath(cause, position);
+			app::replay::ReplaySystem::Get().RecordEvent(app::replay::ReplayEventType::Death);
 			m_isDeathLogged = true;
 			// カメラの演出：死んだプレイヤーに寄る（リスタートの Reset でふだんの見え方に戻る）
 			m_eventCamera.Play(app::camera::CameraEvent::Death());
@@ -734,11 +820,11 @@ namespace app
 	}
 
 
-	void DebugScene::UpdateTimer(const float deltaTime)
+	void DebugScene::UpdateTimer(const float deltaTime, const bool isTransitioning)
 	{
 		// フェードで画面が切り替わっている間（ステージに入った直後など）は数えない
 		// ゴールしたあとは止めたまま（RestartPlayers で m_isCleared が戻ったら、また数える）
-		const bool isTransitioning = SceneManager::GetInstance() != nullptr && SceneManager::GetInstance()->IsTransitioning();
+		// 切り替わり中かは ReplayFrame からもらう（リプレイでは、記録したときに切り替わり中だったかを使うため）
 		// ステージ開始の演出で、丸が開き始める前（操作できない間）も数えない
 		// カメラの演出で寄っていて動けない間も数えない
 		m_stageTimer.SetRunning(!m_isCleared && !isTransitioning && !m_startSequence.IsHolding() && !m_eventCamera.IsLockingPlayer());
@@ -761,6 +847,7 @@ namespace app
 			m_sePlayer.Play(enSoundKind_TimeUp);
 			// プレイログ：時間切れまでに遊んだ時間（＝制限時間）
 			app::playlog::PlayLog::Get().RecordTimeUp(app::playlog::PlayTime(m_stageTimer.GetElapsed()));
+			app::replay::ReplaySystem::Get().RecordEvent(app::replay::ReplayEventType::TimeUp);
 		}
 
 		// TIME UP を少し見せてから、ステージを最初からやり直す（チェックポイントも消す）
@@ -804,10 +891,10 @@ namespace app
 	}
 
 
-	void DebugScene::UpdateStartSequence(const float deltaTime)
+	void DebugScene::UpdateStartSequence(const float deltaTime, const bool isTransitioning)
 	{
 		// 画面の切り替え（SceneManager のフェード）の間は進めない（真っ暗な間に丸が開いてしまわないように）
-		const bool isTransitioning = SceneManager::GetInstance() != nullptr && SceneManager::GetInstance()->IsTransitioning();
+		// 切り替わり中かは ReplayFrame からもらう（リプレイでは、記録したときに切り替わり中だったかを使うため）
 		m_startSequence.Update(isTransitioning ? 0.0f : deltaTime);
 
 		// 丸が開き始めた：カメラも引き始めて、操作できるようにする
@@ -823,11 +910,12 @@ namespace app
 	}
 
 
-	void DebugScene::UpdatePlayerActions(const bool isDebugUI)
+	void DebugScene::UpdatePlayerActions(const float deltaTime, const bool isPlayerDragEnabled)
 	{
-		m_player.Update();
+		// 経過時間を渡して動かす（リプレイでは記録した経過時間で動かすため）
+		m_player.UpdateFrame(deltaTime);
 		// デバッグ用：マウスでプレイヤーを動かす（プレイヤーの更新のあとに位置を上書きする）
-		if (isDebugUI)
+		if (isPlayerDragEnabled)
 		{
 			UpdatePlayerDrag();
 		}
@@ -939,8 +1027,11 @@ namespace app
 			// カメラ：ふだん（プレイヤーを追う）⇔ ステージ全体
 			m_gameCamera.ToggleOverview();
 		}
-		if (ImGui::IsKeyPressed(ImGuiKey_F5, false))
+		// F5：リスタート（リプレイの再生中は使わない。記録とずれるため）
+		if (ImGui::IsKeyPressed(ImGuiKey_F5, false) && !app::replay::ReplaySystem::Get().IsPlaying())
 		{
+			// リプレイ：入力ではない操作なので、記録とずれるかもしれない印を付ける
+			app::replay::ReplaySystem::Get().MarkDebugEdited();
 			RestartPlayers();
 		}
 	}
@@ -986,6 +1077,16 @@ namespace app
 
 	void DebugScene::ApplyEditorRequest(const app::InGameEditorRequest& request)
 	{
+		// リプレイの再生中は、プレイヤーやステージを動かすボタンは使わない（記録とずれるため。やめるときは Back To Play）
+		if (app::replay::ReplaySystem::Get().IsPlaying())
+		{
+			return;
+		}
+		// リプレイ：入力ではない操作なので、記録とずれるかもしれない印を付ける
+		if (request.IsGameplayChanged())
+		{
+			app::replay::ReplaySystem::Get().MarkDebugEdited();
+		}
 		// ステージを作り直すものを先に見る（作り直したら、ほかのボタンはもう意味がない）
 		if (request.IsChangeStage())
 		{

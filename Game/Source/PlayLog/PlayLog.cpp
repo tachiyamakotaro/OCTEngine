@@ -68,11 +68,17 @@ namespace app
 			, m_file()
 			, m_filePath()
 			, m_resumeTimes()
+			, m_isSuspended(false)
 		{}
 
 
 		void PlayLog::StartStage(const std::string& stageName)
 		{
+			// リプレイの再生中は記録しない
+			if (m_isSuspended)
+			{
+				return;
+			}
 			// インゲームに入った最初のステージなら、新しいプレイを始める
 			if (!m_isPlaying)
 			{
@@ -127,6 +133,11 @@ namespace app
 
 		void PlayLog::RecordGameClear()
 		{
+			// リプレイの再生中は記録しない
+			if (m_isSuspended)
+			{
+				return;
+			}
 			m_isGameCleared = true;
 		}
 
@@ -204,6 +215,11 @@ namespace app
 
 		StageRecord* PlayLog::GetCurrentStage()
 		{
+			// リプレイの再生中は記録しない（RecordDeath・RecordTimeUp・RecordClear は、ここで nullptr になって何もしない）
+			if (m_isSuspended)
+			{
+				return nullptr;
+			}
 			if (m_currentStageIndex < 0 || m_currentStageIndex >= static_cast<int>(m_stages.size()))
 			{
 				return nullptr;

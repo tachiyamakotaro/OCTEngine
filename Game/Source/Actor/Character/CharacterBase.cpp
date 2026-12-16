@@ -126,7 +126,13 @@ namespace app
 
 		void CharacterBase::Update()
 		{
-			UpdateLogic(g_gameTime->GetFrameDeltaTime());
+			UpdateFrame(g_gameTime->GetFrameDeltaTime());
+		}
+
+
+		void CharacterBase::UpdateFrame(const float deltaTime)
+		{
+			UpdateLogic(deltaTime);
 			UpdateModel();
 		}
 

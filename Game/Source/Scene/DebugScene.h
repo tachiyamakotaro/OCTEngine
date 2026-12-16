@@ -9,8 +9,10 @@
 #include "Source/Stage/Goal/GoalGateRenderer.h"
 #include "Source/Stage/Start/StartSequence.h"
 #include "Source/Input/GamePadInputDevice.h"
+#include "Source/Input/InputSnapshot.h"
 #include "Source/Render/DarknessRenderer.h"
 #include "Source/Render/LightBeamRenderer.h"
+#include "Source/Replay/ReplayData.h"
 #include "Source/Scene/IScene.h"
 #include "Source/Scene/InGameEditor.h"
 #include "Source/Effect/GameplayEffectPlayer.h"
@@ -58,6 +60,7 @@
   *          ・IrisWipe         … 丸く閉じるフェード（プレイヤーを中心に、黒い画面の丸い穴が小さくなる）
   *          ・EventCamera      … ギミックを解いた・ゴールなど、特定の場面でだけカメラを寄せる（寄る場面は CameraEventDetector が見つける）
   *          ・StartSequence    … ステージ開始の演出の流れ（小さい丸のまま待つ → 丸が開く。カメラもそれに合わせて引く）
+  *          ・SnapshotInputDevice … プレイヤーが読む入力（毎フレーム、パッドの入力かリプレイの記録を入れる）
   *
   *          時間切れになると操作を止めて TIME UP を出し、少し待ってからステージを最初からやり直す。
   *
@@ -67,6 +70,10 @@
   *
   *          プレイヤーは NewGO せずシーンが直接持ち、更新の順番をシーンが決めている。
   *          （ステージ → プレイヤー → 鏡の操作 の順にしないと、光や扉が1フレームずれるため）
+  *
+  *          リプレイ（ReplaySystem）：1フレームの更新を「ゲームを進める（UpdateGameplay）」と「見た目を更新する（UpdatePresentation）」に分けている。
+  *          ゲームを進めるほうは、入力と経過時間を ReplayFrame でもらうだけにして、記録と同じ入力・時間なら同じ動きになるようにしている。
+  *          記録中は毎フレーム1回、再生中は早送りなら何回も・一時停止なら0回進める。
   */
 namespace app
 {
@@ -76,7 +83,8 @@ namespace app
 
 	public:
 		DebugScene();
-		~DebugScene() override = default;
+		/** ステージを終える（リプレイの記録をファイルに書き出す） */
+		~DebugScene() override;
 
 		bool Start() override;
 		void Update() override;
@@ -134,12 +142,25 @@ namespace app
 		 * @param scale 大きさ
 		 */
 		void PlaySmokePuff(const Vector3& position, float scale);
+		/** 今のフレームの入力と経過時間（リプレイの記録中はこれを記録する） */
+		app::replay::ReplayFrame MakeLiveFrame() const;
+		/**
+		 * @brief ゲームを1回進める（ステージ・プレイヤー・鏡・ゴール・SE・カメラの演出・時間制限・リスタート・カメラ）
+		 * @param frame 入力と経過時間（記録中は今のフレーム、リプレイの再生中は記録したフレーム）
+		 * @param isPlayerDragEnabled マウスでプレイヤーを動かせるか（デバッグ表示が ON で、リプレイの再生中でないとき）
+		 */
+		void UpdateGameplay(const app::replay::ReplayFrame& frame, bool isPlayerDragEnabled);
+		/**
+		 * @brief 見た目を更新する（地形・ギミック・背景・暗がり・ボタンの表示・丸く閉じるフェード。ゲームの動きには影響しない）
+		 * @param deltaTime このフレームにゲームを進めた時間（早送りなら何回分かの合計、一時停止なら 0）
+		 */
+		void UpdatePresentation(float deltaTime);
 		/** 死亡・落下を見てリスタートする */
 		void UpdateRestart(float deltaTime);
 		/** 奈落に落ちたか（死亡判定の範囲に触れた・KILL_Y より下まで落ちた） */
 		bool IsInPit() const;
 		/** 時間制限を進めて、時間切れなら TIME UP を出し、少し待ってステージを最初からやり直す */
-		void UpdateTimer(float deltaTime);
+		void UpdateTimer(float deltaTime, bool isTransitioning);
 		/** ステージの制限時間で、時間制限を最初から数え直す */
 		void StartTimer();
 		/** カメラを動かす */
@@ -147,14 +168,14 @@ namespace app
 		/** ステージ開始の演出を始める（小さい丸・寄ったカメラ・操作できない状態にする） */
 		void BeginStartSequence();
 		/** ステージ開始の演出の時間を進める（丸が開き始めたら、カメラを引き始めて操作できるようにする） */
-		void UpdateStartSequence(float deltaTime);
+		void UpdateStartSequence(float deltaTime, bool isTransitioning);
 		/** カメラの演出で寄っている間はプレイヤーを動けなくし、引き始めたら動けるように戻す */
 		void UpdateCameraLock();
 		/**
 		 * @brief プレイヤーと、プレイヤーが動かす物（反射鏡）を更新する
 		 * @details カメラがギミックに寄っている間は呼ばない（プレイヤーはその場で止まる）
 		 */
-		void UpdatePlayerActions(bool isDebugUI);
+		void UpdatePlayerActions(float deltaTime, bool isPlayerDragEnabled);
 		/** ImGui で調整したパラメーターをプレイヤーに反映する */
 		void ApplyTuning();
 		/** F1 / F2 などのキー操作 */
@@ -168,8 +189,10 @@ namespace app
 
 
 	private:
-		/** 入力 */
+		/** 入力（パッド） */
 		app::input::GamePadInputDevice m_inputDevice;
+		/** プレイヤーが読む入力（毎フレーム、パッドの入力かリプレイの記録を入れる） */
+		app::input::SnapshotInputDevice m_frameInput;
 		/** ステージ */
 		app::stage::Stage m_stage;
 		/** プレイヤー */

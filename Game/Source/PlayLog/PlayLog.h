@@ -67,6 +67,11 @@ namespace app
 			bool ContinuePlay();
 			/** 前のプレイの続きをしない（続きの記録を消す。前のプレイのログのファイルは残る） */
 			void DiscardContinue();
+			/**
+			 * @brief 記録を止める・再開する（リプレイの再生中は止める。同じ死亡やクリアを二重に数えないように）
+			 * @details 止めている間は StartStage・RecordDeath・RecordTimeUp・RecordClear・RecordGameClear が何もしない
+			 */
+			void SetSuspended(bool isSuspended) { m_isSuspended = isSuspended; }
 
 
 		public:
@@ -125,6 +130,8 @@ namespace app
 			std::string m_filePath;
 			/** 続きから再開した日時（再開した順） */
 			std::vector<std::tm> m_resumeTimes;
+			/** 記録を止めているか（リプレイの再生中） */
+			bool m_isSuspended;
 
 			/** シングルトンインスタンス */
 			static PlayLog* m_instance;

@@ -48,6 +48,9 @@ namespace app
 
 	InGameEditorRequest InGameEditor::Draw(const InGameStatus& status)
 	{
+		// リプレイの再生中の表示は、ウィンドウを閉じていても出す
+		m_replayEditor.DrawOverlay();
+
 		if (!m_isOpen || !IsReady())
 		{
 			return InGameEditorRequest();
@@ -65,6 +68,11 @@ namespace app
 		const bool isRestart = DrawPlayer();
 		InGameEditorRequest request = DrawStage(status);
 		request.isRestart = request.isRestart || isRestart;
+		// リプレイ（ボタンは ReplaySystem に命じるだけ。シーンの作り直しは DebugScene::RequestScene がする）
+		if (ImGui::CollapsingHeader("Replay", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			m_replayEditor.Draw();
+		}
 		DrawFeatureEditors();
 		DrawDisplay();
 
