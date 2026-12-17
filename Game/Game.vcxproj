@@ -366,6 +366,7 @@
     <ClCompile Include="Source\Render\MirrorGlass.cpp" />
     <ClCompile Include="Source\Render\MirrorGlassEditor.cpp" />
     <ClCompile Include="Source\Render\OutlineEditor.cpp" />
+    <ClCompile Include="Source\Render\RenderCompareEditor.cpp" />
     <ClCompile Include="Source\Replay\ReplayData.cpp" />
     <ClCompile Include="Source\Replay\ReplayEditor.cpp" />
     <ClCompile Include="Source\Replay\ReplayFile.cpp" />
@@ -547,6 +548,7 @@
     <ClInclude Include="Source\Render\MirrorGlassEditor.h" />
     <ClInclude Include="Source\Render\MirrorReflection.h" />
     <ClInclude Include="Source\Render\OutlineEditor.h" />
+    <ClInclude Include="Source\Render\RenderCompareEditor.h" />
     <ClInclude Include="Source\Replay\ReplayData.h" />
     <ClInclude Include="Source\Replay\ReplayEditor.h" />
     <ClInclude Include="Source\Replay\ReplayFile.h" />

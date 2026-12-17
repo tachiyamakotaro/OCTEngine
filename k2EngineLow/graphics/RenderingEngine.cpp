@@ -190,7 +190,8 @@ namespace nsK2EngineLow
 			rc.WaitUntilToPossibleSetRenderTarget(m_mainRenderTarget);
 			rc.SetRenderTargetAndViewport(m_mainRenderTarget);
 			m_copyOutlineToMainSprite.Update(Vector3::Zero, Quaternion::Identity, Vector3::One);
-			m_copyOutlineToMainSprite.Draw(rc);
+			// 画面を左右に分けて比べるときは、右側だけ線を引いた絵に書き戻す
+			DrawPostEffect(rc, m_copyOutlineToMainSprite, FRAME_BUFFER_W, FRAME_BUFFER_H, m_compare.leftSideOff.outline);
 			rc.WaitUntilFinishDrawingToRenderTarget(m_mainRenderTarget);
 		}
 
@@ -218,7 +219,8 @@ namespace nsK2EngineLow
 
 			// ※ここで Clear しない！（せっかく描いたシーンが消える）
 			m_bloomAddSprite.SetMulColor(Vector4(m_bloomIntensity, m_bloomIntensity, m_bloomIntensity, 1.0f));
-			m_bloomAddSprite.Draw(rc);
+			// 画面を左右に分けて比べるときは、右側だけ光を足す
+			DrawPostEffect(rc, m_bloomAddSprite, FRAME_BUFFER_W, FRAME_BUFFER_H, m_compare.leftSideOff.bloom);
 			rc.WaitUntilFinishDrawingToRenderTarget(m_mainRenderTarget);
 		}
 
@@ -239,9 +241,16 @@ namespace nsK2EngineLow
 
 			// くっきり版とボケ版を距離でブレンドして、フレームバッファへ
 			g_graphicsEngine->ChangeRenderTargetToFrameBuffer(rc);
-			rc.SetViewportAndScissor(g_graphicsEngine->GetFrameBufferViewport());
+			D3D12_VIEWPORT& viewport = g_graphicsEngine->GetFrameBufferViewport();
+			rc.SetViewportAndScissor(viewport);
+			if (m_compare.IsRightSideOnly(m_compare.leftSideOff.dof))
+			{
+				// 画面を左右に分けて比べるときは、先にボケなしの絵を全体に描いておき、右側だけ上から描く
+				m_copyToFrameBufferSprite.Update(Vector3::Zero, Quaternion::Identity, Vector3::One);
+				m_copyToFrameBufferSprite.Draw(rc);
+			}
 			m_dofSprite.Update(Vector3::Zero, Quaternion::Identity, Vector3::One);
-			m_dofSprite.Draw(rc);
+			DrawPostEffect(rc, m_dofSprite, viewport.Width, viewport.Height, m_compare.leftSideOff.dof);
 		}
 		else
 		{
@@ -265,6 +274,33 @@ namespace nsK2EngineLow
 		m_models.clear();
 
 		m_models.clear();
+	}
+
+	RenderCompareShaderData RenderingEngine::MakeCompareShaderData() const
+	{
+		// model.fx の SV_POSITION はメインの描画先のピクセルなので、その幅で分ける位置を決める
+		return m_compare.MakeShaderData(FRAME_BUFFER_W);
+	}
+
+	void RenderingEngine::DrawPostEffect(RenderContext& rc, Sprite& sprite, float width, float height, bool isOffOnLeft)
+	{
+		if (!m_compare.IsRightSideOnly(isOffOnLeft))
+		{
+			sprite.Draw(rc);
+			return;
+		}
+
+		// はさみで切る範囲（シザー矩形）を右側だけにして描き、描いたら画面全体に戻す
+		D3D12_RECT rightSide = m_compare.MakeRightSideRect(width, height);
+		rc.SetScissorRect(rightSide);
+		sprite.Draw(rc);
+
+		D3D12_RECT whole;
+		whole.left = 0;
+		whole.top = 0;
+		whole.right = static_cast<LONG>(width);
+		whole.bottom = static_cast<LONG>(height);
+		rc.SetScissorRect(whole);
 	}
 
 }

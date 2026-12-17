@@ -58,6 +58,9 @@ cbuffer DirectionLightCb : register(b1)
 
         PointLight ptLights[4];
     int        numPtLights;
+    // 描画を比べる設定（RenderCompare.h の RenderCompareShaderData と同じ並び。int4 なので新しい16バイトから始まる）
+    //   x = ライティングの段階, y = 影の方法, z = 画面を分ける位置（ピクセル）, w = 1 なら分ける位置より左だけ比べる
+    int4       compareMode;
 #ifdef MODEL_CB_EXTRA
     // model.fx を include して、この後ろに値を足すシェーダー用（fakeWall.fx など）。ふつうのモデルでは何も足さない
     MODEL_CB_EXTRA
@@ -80,6 +83,44 @@ sampler Sampler : register(s0);
 ///////////////////////////////////////
 static const float SHADOW_MAP_SIZE = 1024.0f;  // RenderingEngine の m_shadowMap.Create のサイズと合わせる
 // static const float SHADOW_BIAS     = 0.001f;   // シャドウバイアス（シャドウアクネ対策）
+
+///////////////////////////////////////
+// 描画を比べるための切り替え（デバッグウィンドウの「Render Compare」）
+// 数字は RenderCompare.h の LightingStep / ShadowMode と同じ
+///////////////////////////////////////
+static const int LIGHTING_STEP_FULL       = 0;   // いつもの見た目（全部）
+static const int LIGHTING_STEP_ALBEDO     = 1;   // 色だけ（ライトなし）
+static const int LIGHTING_STEP_AMBIENT    = 2;   // ＋環境光
+static const int LIGHTING_STEP_DIFFUSE    = 3;   // ＋拡散反射
+static const int LIGHTING_STEP_SPECULAR   = 4;   // ＋鏡面反射（スペキュラマップ込み）
+static const int LIGHTING_STEP_NORMAL_MAP = 5;   // ＋ノーマルマップ
+
+static const int SHADOW_MODE_VSM  = 0;   // いつもの影
+static const int SHADOW_MODE_NONE = 1;   // 影なし
+static const int SHADOW_MODE_HARD = 2;   // 1点だけくらべる（縁がギザギザ）
+static const int SHADOW_MODE_PCF  = 3;   // まわり 3x3 点でくらべる
+
+// このピクセルに比べる設定を使うか（画面を分けているときは、分ける位置より左だけ）
+bool IsCompareSide(float4 svPosition)
+{
+    return compareMode.w == 0 || svPosition.x < compareMode.z;
+}
+
+int GetLightingStep(float4 svPosition)
+{
+    return IsCompareSide(svPosition) ? compareMode.x : LIGHTING_STEP_FULL;
+}
+
+int GetShadowMode(float4 svPosition)
+{
+    return IsCompareSide(svPosition) ? compareMode.y : SHADOW_MODE_VSM;
+}
+
+// その段階の光を足すか（いつもの見た目は全部足す）
+bool IsLightingOn(int lightingStep, int neededStep)
+{
+    return lightingStep == LIGHTING_STEP_FULL || lightingStep >= neededStep;
+}
 
 ////////////////////////////////////////////////
 // Vertex shader core (called by the VSMain* entry points in ModelVSCommon.h).
@@ -110,6 +151,16 @@ SPSIn VSMainCore(SVSIn vsIn, float4x4 mWorldLocal, uniform bool isUsePreComputed
 
     psIn.uv = vsIn.uv;
     return psIn;
+}
+
+////////////////////////////////////////////////
+// やわらかくしない影（比べる用）。1点だけくらべるので縁がギザギザになる。
+// 戻り値：0.0 = 影なし、1.0 = 完全に影
+////////////////////////////////////////////////
+float CalcShadowRateHard(float2 shadowMapUV, float zInLVP)
+{
+    float zInShadowMap = g_shadowMap.Sample(Sampler, shadowMapUV).r;
+    return zInLVP > zInShadowMap + shadowBias ? 1.0f : 0.0f;
 }
 
 ////////////////////////////////////////////////
@@ -169,6 +220,22 @@ float CalcShadowRateVSM(float2 shadowMapUV, float zInLVP)
 }
 
 ////////////////////////////////////////////////
+// 影の方法を選んで、影の割合を出す（いつもは VSM）
+////////////////////////////////////////////////
+float CalcShadowRate(int shadowMode, float2 shadowMapUV, float zInLVP)
+{
+    if (shadowMode == SHADOW_MODE_HARD)
+    {
+        return CalcShadowRateHard(shadowMapUV, zInLVP);
+    }
+    if (shadowMode == SHADOW_MODE_PCF)
+    {
+        return CalcShadowRatePCF(shadowMapUV, zInLVP);
+    }
+    return CalcShadowRateVSM(shadowMapUV, zInLVP);
+}
+
+////////////////////////////////////////////////
 //ポイントライトの関数
 ////////////////////////////////////////////////
 float3 CalcPointLight(float3 worldPos, float3 normal, float3 toEye, float specP)
@@ -207,13 +274,20 @@ float3 CalcPointLight(float3 worldPos, float3 normal, float3 toEye, float specP)
 ////////////////////////////////////////////////
 float4 CalcLitColor(SPSIn In, bool receiveShadow)
 {
+    // 描画を比べる設定（ふだんは LIGHTING_STEP_FULL と SHADOW_MODE_VSM で、今までと同じ見た目）
+    int lightingStep = GetLightingStep(In.pos);
+    int shadowMode   = GetShadowMode(In.pos);
+
     float4 albedoColor = albedoTexture.Sample(Sampler, In.uv);
 
     float3 normal = normalize(In.normal);
 
-    float3 localNormal = normalMap.Sample(Sampler, In.uv).xyz;
-    localNormal = (localNormal - 0.5f) * 2.0f;
-    normal = normalize(In.tangent * localNormal.x + In.biNormal * localNormal.y + normal * localNormal.z);
+    if (IsLightingOn(lightingStep, LIGHTING_STEP_NORMAL_MAP))
+    {
+        float3 localNormal = normalMap.Sample(Sampler, In.uv).xyz;
+        localNormal = (localNormal - 0.5f) * 2.0f;
+        normal = normalize(In.tangent * localNormal.x + In.biNormal * localNormal.y + normal * localNormal.z);
+    }
 
     float t = max(0.0f, dot(normal, -ligDirection));
     float3 diffuse = ligColor * t;
@@ -228,13 +302,33 @@ float4 CalcLitColor(SPSIn In, bool receiveShadow)
 
     float3 ptDiffuse = CalcPointLight(In.worldPos, normal, toEye, specP);
 
-    float3 lig = ambientLight + diffuse + specular + ptDiffuse;
+    // 比べる設定の段階までの光だけを足す（いつもの見た目は ambientLight + diffuse + specular + ptDiffuse）
+    float3 lig = ambientLight;
+    if (lightingStep == LIGHTING_STEP_ALBEDO)
+    {
+        lig = 1.0f;   // 色だけ（ライトなし）
+    }
+    else
+    {
+        if (IsLightingOn(lightingStep, LIGHTING_STEP_DIFFUSE))
+        {
+            lig += diffuse;
+        }
+        if (IsLightingOn(lightingStep, LIGHTING_STEP_SPECULAR))
+        {
+            lig += specular;
+        }
+        if (lightingStep == LIGHTING_STEP_FULL)
+        {
+            lig += ptDiffuse;
+        }
+    }
 
     // 先にライティングを済ませる（md Step 2-2：影はライティングの後）
     float4 finalColor = albedoColor;
     finalColor.xyz *= lig;
 
-    if (receiveShadow)
+    if (receiveShadow && shadowMode != SHADOW_MODE_NONE)
     {
         float4 posInLVP = mul(mLVP, float4(In.worldPos, 1.0f));
         float2 shadowMapUV = posInLVP.xy / posInLVP.w;
@@ -246,7 +340,7 @@ float4 CalcLitColor(SPSIn In, bool receiveShadow)
         if (shadowMapUV.x > 0.0f && shadowMapUV.x < 1.0f
          && shadowMapUV.y > 0.0f && shadowMapUV.y < 1.0f)
         {
-            float shadowRate = CalcShadowRateVSM(shadowMapUV, zInLVP);   // PCF → VSM
+            float shadowRate = CalcShadowRate(shadowMode, shadowMapUV, zInLVP);   // いつもは VSM
             finalColor.xyz *= lerp(1.0f, 0.5f, shadowRate);   // 0.5 = 影の濃さ
         }
     }

@@ -246,6 +246,11 @@ namespace app
 		{
 			m_bloomEditor.Draw(*RenderingEngine::GetInstance());
 		}
+		// ---- 描画の比較（ライティングの段階・影の方法・被写界深度、画面を左右に分けて比べる） ----
+		if (ImGui::CollapsingHeader("Render Compare"))
+		{
+			m_renderCompareEditor.Draw(*RenderingEngine::GetInstance(), *SceneLight::GetInstance());
+		}
 		// ---- カメラ ----
 		if (ImGui::CollapsingHeader("Camera"))
 		{

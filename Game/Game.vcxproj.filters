@@ -594,6 +594,9 @@
     <ClCompile Include="Source\Replay\ReplayFolderList.cpp">
       <Filter>Source\Replay</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Render\RenderCompareEditor.cpp">
+      <Filter>Source\Render</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -1176,6 +1179,9 @@
     </ClInclude>
     <ClInclude Include="Source\Replay\ReplayFolderList.h">
       <Filter>Source\Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Render\RenderCompareEditor.h">
+      <Filter>Source\Render</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

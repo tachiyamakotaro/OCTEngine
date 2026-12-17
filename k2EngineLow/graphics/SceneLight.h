@@ -1,4 +1,5 @@
 ﻿#pragma once
+#include "RenderCompare.h"
 
 namespace nsK2EngineLow
 {
@@ -37,6 +38,9 @@ namespace nsK2EngineLow
 			PointLight ptLights[MAX_POINT_LIGHT];
 			int numPtLights = 0;
 			Vector3 pad5;
+
+			// 描画を比べるための値（model.fx の compareMode）。RenderingEngine の設定から毎フレーム入れる
+			RenderCompareShaderData compare;
 		};
 		LightData m_light;
 

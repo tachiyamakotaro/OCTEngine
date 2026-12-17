@@ -10,6 +10,7 @@
 #include "Source/Render/BloomEditor.h"
 #include "Source/Render/DarknessEditor.h"
 #include "Source/Render/OutlineEditor.h"
+#include "Source/Render/RenderCompareEditor.h"
 #include "Source/Replay/ReplayEditor.h"
 #include "Source/Sound/GameplaySEEditor.h"
 #include "Source/Stage/GimmickMarkEditor.h"
@@ -238,6 +239,8 @@ namespace app
 		camera::EventCameraEditor m_eventCameraEditor;
 		render::OutlineEditor m_outlineEditor;
 		render::BloomEditor m_bloomEditor;
+		/** 「Render Compare」の中身（描画の機能を「あり／なし」で比べる） */
+		render::RenderCompareEditor m_renderCompareEditor;
 		render::DarknessEditor m_darknessEditor;
 		GameplaySEEditor m_seEditor;
 		effect::GameplayEffectEditor m_effectEditor;

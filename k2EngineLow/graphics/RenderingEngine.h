@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <unordered_set>
+#include "RenderCompare.h"
 
 namespace nsK2EngineLow
 {
@@ -97,10 +98,28 @@ namespace nsK2EngineLow
 			return m_outlineParam;
 		}
 
+		/** 描画を比べるための設定（デバッグウィンドウの「Render Compare」で変える） */
+		RenderCompareSetting& GetRenderCompare()
+		{
+			return m_compare;
+		}
+
+		/** model.fx に渡す、描画を比べるための値（SceneLight::Update が定数バッファに入れる） */
+		RenderCompareShaderData MakeCompareShaderData() const;
+
 		void Execute(RenderContext& rc);
 
 	private:
 		RenderingEngine();
+
+		/**
+		 * @brief 後処理の絵を描く。画面を左右に分けていて、左側は掛けない設定なら右側だけに描く
+		 * @param sprite 描く後処理の絵
+		 * @param width 描き先の幅
+		 * @param height 描き先の高さ
+		 * @param isOffOnLeft その後処理が「左側だけ掛けない」になっているか
+		 */
+		void DrawPostEffect(RenderContext& rc, Sprite& sprite, float width, float height, bool isOffOnLeft);
 
 		std::vector<Model*> m_models;
 		//std::unordered_set<Model*> m_shadowMapBoundModels; // SRVを設定済みのモデル
@@ -146,6 +165,8 @@ namespace nsK2EngineLow
 		GaussianBlur m_shadowBlur;              // VSM：シャドウマップのぼかし
 		float m_shadowBlurPower = 2.5f;         // ぼかしの強さ（Phase 4 で imgui につなぐ候補）
 		std::vector<Model*> m_shadowCasters;
+
+		RenderCompareSetting m_compare;		// 描画を比べるための設定（最初はいつもの見た目）
 
 		static RenderingEngine* m_instance;
 	};
