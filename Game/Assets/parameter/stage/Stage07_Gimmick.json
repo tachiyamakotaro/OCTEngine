@@ -58,7 +58,7 @@
 		{ "type": "MovingBlock", "name": "R3_SolarKick", "position": [9525.0, 1900.0], "size": [100.0, 794.0], "moveOffset": [0.0, 675.0], "moveSpeed": 300.0, "panelSide": 2, "panelLength": 0.0, "chargeTime": 1.5, "runTime": 3.0, "hasFrontPanel": true, "isCameraFocus": false },
 		{ "type": "EmitRay", "name": "R3_SolarLamp", "position": [9300.0, 2799.0], "angleDeg": 270.0, "isOn": true, "isWideBeam": false, "wideBeamWidth": 140.0, "color": "White" },
 		{ "type": "LightMirror", "name": "R3_SolarLampMirror", "center": [9300.0, 2100.0], "angleDeg": 315.0, "length": 80.0, "isDoubleSided": false, "isRotatable": false, "rotationStepDeg": 45.0, "isMovable": false, "hasRail": false, "railMinX": 9300.0, "railMaxX": 9300.0, "isCameraFocus": false, "focusAngleDeg": 0.0 },
-		{ "type": "Checkpoint", "name": "Checkpoint3", "position": [9025.0, 2100.0], "size": [80.0, 200.0] },
+		{ "type": "Checkpoint", "name": "Checkpoint3", "position": [9025.0, 1975.0], "size": [80.0, 200.0] },
 		{ "type": "KillZone", "name": "KillZone_DarkPit", "position": [2600.0, -1100.0], "size": [2850.0, 1900.0] },
 		{ "type": "KillZone", "name": "KillZone_FerryPit", "position": [5450.0, -1100.0], "size": [4411.0, 2309.0] },
 		{ "type": "KillZone", "name": "KillZone1", "position": [-1050.0, 1250.0], "size": [2121.0, 650.0] }

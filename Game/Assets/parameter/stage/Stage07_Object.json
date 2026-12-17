@@ -19,7 +19,7 @@
 		{ "type": "StageBlock", "name": "Block16", "position": [3550.0, 1225.0], "size": [200.0, 50.0] },
 		{ "type": "StageBlock", "name": "Block2", "position": [5450.0, 2046.0], "size": [250.0, 50.0] },
 		{ "type": "StageBlock", "name": "Block22", "position": [5225.0, 2800.0], "size": [4002.0, 515.0] },
-		{ "type": "StageBlock", "name": "Block23", "position": [8850.0, 900.0], "size": [400.0, 1203.0] },
+		{ "type": "StageBlock", "name": "Block23", "position": [8850.0, 900.0], "size": [75.0, 1203.0] },
 		{ "type": "StageBlock", "name": "Block3", "position": [4025.0, 1825.0], "size": [146.0, 20.0] },
 		{ "type": "StageBlock", "name": "R2_LowFloor", "position": [1920.0, 1050.0], "size": [260.0, 420.0] },
 		{ "type": "StageBlock", "name": "R2_ShaftHang", "position": [1920.0, 1690.0], "size": [60.0, 760.0] },
@@ -38,6 +38,7 @@
 		{ "type": "StageBlock", "name": "Block11", "position": [4675.0, 2850.0], "size": [75.0, 465.0] },
 		{ "type": "StageBlock", "name": "R3_GoalWallL", "position": [9225.0, 2800.0], "size": [100.0, 700.0] },
 		{ "type": "StageBlock", "name": "R3_GoalCeiling", "position": [9325.0, 3400.0], "size": [1000.0, 100.0] },
-		{ "type": "StageBlock", "name": "R3_GoalTower", "position": [9850.0, 875.0], "size": [475.0, 1500.0] }
+		{ "type": "StageBlock", "name": "R3_GoalTower", "position": [9850.0, 875.0], "size": [475.0, 1500.0] },
+		{ "type": "StageBlock", "name": "Block12", "position": [8925.0, 1925.0], "size": [450.0, 50.0] }
 	]
 }
