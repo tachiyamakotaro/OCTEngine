@@ -8,6 +8,7 @@
  *          リプレイは「ステージの最初から、同じ入力と同じ経過時間でもう一度動かす」ことで再現する。
  *          そのため、入力だけでなく経過時間（deltaTime）もフレームごとに残す（フレームの長さが毎回違っても同じ動きになる）。
  *          画面が切り替わり中か（SceneManager のフェード中）も残す（時間制限とステージ開始の演出が見ているため）。
+ *          時間制限を手で変えたとき（デバッグの Stop Timer・+10s・Time Up など）は、そのフレームの「変えたあとの状態」も残す。
  *
  *          ファイルの形（JSON。見出しは名前付き、フレームは1行に1つの配列。ステージの JSON と同じく nlohmann で読む）
  *              {
@@ -20,6 +21,9 @@
  *                      { "type": "death", "frame": 1520, "time": 25.341 },
  *                      { "type": "clear", "frame": 8000, "time": 133.42 }
  *                  ],
+ *                  "timerChanges": [
+ *                      { "frame": 300, "remaining": 175.5, "paused": true }   … 時間制限を手で変えたフレームと、変えたあとの状態（なければ空）
+ *                  ],
  *                  "frameFormat": ["deltaTime", "moveX", "buttons", "isTransitioning"],
  *                  "frames": [
  *                      [0.0166667, 0, 0, 1],      … 経過時間, 左右の入力, 押しているボタン(InputAction のビット), 切り替わり中か
@@ -30,6 +34,7 @@
  */
 #pragma once
 #include "Source/Input/InputSnapshot.h"
+#include "Source/Timer/StageTimer.h"
 #include <cstdint>
 #include <ctime>
 #include <istream>
@@ -54,6 +59,11 @@ namespace app
 			bool isTransitioning = false;
 			/** 入力 */
 			input::InputSnapshot input;
+			/**
+			 * @brief このフレームの前に、時間制限を手で変えていたら、変えたあとの状態（変えていなければ空）
+			 * @details デバッグの Stop Timer・+10s などは入力ではないので、これがないとリプレイで時間制限がずれる
+			 */
+			std::optional<timer::TimerManualState> timerChange;
 		};
 
 
@@ -79,6 +89,28 @@ namespace app
 			int frame = 0;
 			/** ステージ開始からの時間（秒。表示用） */
 			float time = 0.0f;
+		};
+
+
+		/**
+		 * @brief リプレイ1本の要約（ファイルの一覧に出す用）
+		 */
+		struct ReplaySummary
+		{
+			/** ステージの名前 */
+			std::string stageName;
+			/** 遊び始めた日時 */
+			std::tm recordedTime = {};
+			/** 全部の時間（秒） */
+			float totalTime = 0.0f;
+			/** 死んだ回数 */
+			int deathCount = 0;
+			/** 時間切れの回数 */
+			int timeUpCount = 0;
+			/** ゴールまで入っているか */
+			bool isCleared = false;
+			/** デバッグの操作をしたか（ずれるかもしれない） */
+			bool isDebugEdited = false;
 		};
 
 
@@ -124,12 +156,16 @@ namespace app
 			/** time 秒の所が何フレーム目か（time が先頭より前なら 0） */
 			int FindFrameAtTime(float time) const;
 			const std::vector<ReplayEvent>& GetEvents() const { return m_events; }
+			/** 出来事（死亡・時間切れ・クリア）が1回でもあったか（ない記録はファイルにしない） */
+			bool HasEvents() const { return !m_events.empty(); }
 			/** ゴールまで入っているか */
 			bool IsCleared() const;
 			int GetStageIndex() const { return m_stageIndex; }
 			const std::string& GetStageName() const { return m_stageName; }
 			const std::tm& GetRecordedTime() const { return m_recordedTime; }
 			bool IsDebugEdited() const { return m_isDebugEdited; }
+			/** 要約（ファイルの一覧に出す用） */
+			ReplaySummary Summarize() const;
 
 
 		public:

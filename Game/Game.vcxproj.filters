@@ -585,6 +585,15 @@
     <ClCompile Include="Source\Replay\ReplaySystem.cpp">
       <Filter>Source\Replay</Filter>
     </ClCompile>
+    <ClCompile Include="Source\UI\ReplayIndicatorUI.cpp">
+      <Filter>Source\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Core\FileDialog.cpp">
+      <Filter>Source\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Replay\ReplayFolderList.cpp">
+      <Filter>Source\Replay</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -1157,6 +1166,15 @@
       <Filter>Source\Replay</Filter>
     </ClInclude>
     <ClInclude Include="Source\Replay\ReplaySystem.h">
+      <Filter>Source\Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\UI\ReplayIndicatorUI.h">
+      <Filter>Source\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Core\FileDialog.h">
+      <Filter>Source\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Replay\ReplayFolderList.h">
       <Filter>Source\Replay</Filter>
     </ClInclude>
   </ItemGroup>

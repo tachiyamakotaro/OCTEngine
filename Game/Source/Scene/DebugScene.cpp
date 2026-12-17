@@ -179,6 +179,10 @@ namespace app
 		// 時間制限（制限時間は StageCatalog.h の表）と、その表示
 		m_timerUI.Init();
 		StartTimer();
+		// リプレイ：最初のフレームで今の時間制限を必ず残し、そこからの変化を見る（手で変えたらリプレイに残す）
+		m_timerStateAfterStep.reset();
+		// リプレイの再生中に出す「● リプレイ中」
+		m_replayIndicatorUI.Init();
 
 		// 反射鏡のインタラクト表示（画像は Assets/sprite/prompt/）
 		m_mirrorPromptUI.Init();
@@ -238,6 +242,8 @@ namespace app
 
 		// 見た目（ゲームを進めた時間だけ進める。一時停止中は止まったまま）
 		UpdatePresentation(playedTime);
+		// 「● リプレイ中」（一時停止中も点滅させるので、今のフレームの時間で進める）
+		m_replayIndicatorUI.Update(replay.IsPlaying(), g_gameTime->GetFrameDeltaTime());
 
 		if (isDebugUI)
 		{
@@ -252,6 +258,13 @@ namespace app
 		frame.deltaTime = g_gameTime->GetFrameDeltaTime();
 		frame.isTransitioning = SceneManager::GetInstance() != nullptr && SceneManager::GetInstance()->IsTransitioning();
 		frame.input = app::input::InputSnapshot::Capture(m_inputDevice);
+		// 記録を始めた最初のフレーム・前のフレームでゲームを進め終わったあとに時間制限が変わっていたら（デバッグの Stop Timer・+10s など）、今の状態を残す
+		// 再生では、そのフレームの最初に同じ状態にするので、リプレイを始めたときの時間制限も記録したときと同じになる
+		const app::timer::TimerManualState timerState = m_stageTimer.GetManualState();
+		if (!m_timerStateAfterStep || timerState != *m_timerStateAfterStep)
+		{
+			frame.timerChange = timerState;
+		}
 		return frame;
 	}
 
@@ -261,6 +274,11 @@ namespace app
 		const float deltaTime = frame.deltaTime;
 		// プレイヤーが読む入力（PlayerController はこれを読むだけなので、記録でも今の入力でも同じように動く）
 		m_frameInput.SetSnapshot(frame.input);
+		// 時間制限を手で変えていたら、同じように変える（記録中は今の状態のままなので何も変わらない）
+		if (frame.timerChange)
+		{
+			m_stageTimer.ApplyManualState(*frame.timerChange);
+		}
 
 		// 順番が大事：ステージ（光・扉・氷・足場）→ プレイヤー → 反射鏡の操作
 		// ギミック（暗がりの足場・動く足場・手前の壁）は、前のフレームのプレイヤーの位置を見る
@@ -315,6 +333,9 @@ namespace app
 		{
 			UpdateCamera(deltaTime, false);
 		}
+
+		// リプレイ：ゲームを進め終わったときの時間制限を覚えておく（次のフレームまでに変わったら、手で変えたということ）
+		m_timerStateAfterStep = m_stageTimer.GetManualState();
 	}
 
 
@@ -382,6 +403,8 @@ namespace app
 		m_timerUI.Render(rc);
 		// 丸く閉じるフェード（全部の画像より手前に出す。SceneManager のフェードはさらにこの上）
 		m_irisWipe.Draw(rc);
+		// 「● リプレイ中」（丸く閉じても見えるように、フェードより手前に出す）
+		m_replayIndicatorUI.Render(rc);
 	}
 
 
@@ -475,6 +498,8 @@ namespace app
 		app::replay::ReplaySystem::Get().EndStage();
 		app::replay::ReplaySystem::Get().BeginStage(index, app::stage::GetCurrentStageInfo().name);
 		app::replay::ReplaySystem::Get().MarkDebugEdited();
+		// 切り替えた所から記録が始まるので、次のフレームで今の時間制限を必ず残す
+		m_timerStateAfterStep.reset();
 		// 続きの記録も切り替えたステージにする
 		app::save::SaveProgress(index);
 		ReloadStage();

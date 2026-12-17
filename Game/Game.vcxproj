@@ -13,6 +13,14 @@
       <Configuration>Preview</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ProjectConfiguration Include="Publish|Win32">
+      <Configuration>Publish</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Publish|x64">
+      <Configuration>Publish</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
     <ProjectConfiguration Include="Release|Win32">
       <Configuration>Release</Configuration>
       <Platform>Win32</Platform>
@@ -73,6 +81,16 @@
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>Unicode</CharacterSet>
   </PropertyGroup>
+  <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='Publish|x64'">
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration" Condition="'$(Configuration)|$(Platform)'=='Publish|Win32'">
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
   </ImportGroup>
@@ -120,6 +138,12 @@
     <LinkIncremental>false</LinkIncremental>
     <IncludePath>$(ProjectDir);$(ProjectDir)../k2EngineLow/;$(ProjectDir)../k2EngineLow/ExEngine/;$(ProjectDir)../k2EngineLow/ExEngine/bulletPhysics/src;$(ProjectDir)../k2EngineLow/ExEngine/effekseer/install_msvc2019/include/Effekseer;$(ProjectDir)../k2EngineLow/ExEngine/effekseer/install_msvc2019/include/EffekseerRendererDX12;$(ProjectDir)..\k2EngineLow\ExEngine\Photon;$(IncludePath)</IncludePath>
     <LibraryPath>$(ProjectDir)../exlib/$(Platform)\$(Configuration)\;$(ProjectDir)..\k2EngineLow\ExEngine\DirectXTK\Bin\Desktop_2019_Win10\$(Platform)\$(Configuration)\;$(ProjectDir)..\k2EngineLow\ExEngine\effekseer/install_msvc2019/lib;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Publish|Win32'">
+    <IncludePath />
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Publish|x64'">
+    <IncludePath />
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -234,6 +258,36 @@
       <AdditionalDependencies>kernel32.lib;user32.lib;gdi32.lib;winspool.lib;comdlg32.lib;advapi32.lib;shell32.lib;ole32.lib;oleaut32.lib;uuid.lib;odbc32.lib;odbccp32.lib;k2EngineLow.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Publish|Win32'">
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>C:\Git\OCTEngine\ThirdParty\imgui;C:\Git\OCTEngine\ThirdParty\imgui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;</PreprocessorDefinitions>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <RuntimeLibrary>&lt;別のオプション&gt;</RuntimeLibrary>
+      <ConformanceMode>true</ConformanceMode>
+      <PrecompiledHeaderOutputFile>&lt;別のオプション&gt;</PrecompiledHeaderOutputFile>
+      <PrecompiledHeader>&lt;別のオプション&gt;</PrecompiledHeader>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Publish|x64'">
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalIncludeDirectories>C:\Git\OCTEngine\ThirdParty\imgui;C:\Git\OCTEngine\ThirdParty\imgui\backends;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>NDEBUG;</PreprocessorDefinitions>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <RuntimeLibrary>&lt;別のオプション&gt;</RuntimeLibrary>
+      <ConformanceMode>true</ConformanceMode>
+      <PrecompiledHeaderOutputFile>&lt;別のオプション&gt;</PrecompiledHeaderOutputFile>
+      <PrecompiledHeader>&lt;別のオプション&gt;</PrecompiledHeader>
+    </ClCompile>
+  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\ThirdParty\imgui\backends\imgui_impl_dx12.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
@@ -289,6 +343,7 @@
     <ClCompile Include="Source\Camera\EventCameraEditor.cpp" />
     <ClCompile Include="Source\Camera\GameCamera.cpp" />
     <ClCompile Include="Source\Core\Fade.cpp" />
+    <ClCompile Include="Source\Core\FileDialog.cpp" />
     <ClCompile Include="Source\Core\IrisWipe.cpp" />
     <ClCompile Include="Source\Effect\EffectList.cpp" />
     <ClCompile Include="Source\Effect\GameplayEffectEditor.cpp" />
@@ -314,6 +369,7 @@
     <ClCompile Include="Source\Replay\ReplayData.cpp" />
     <ClCompile Include="Source\Replay\ReplayEditor.cpp" />
     <ClCompile Include="Source\Replay\ReplayFile.cpp" />
+    <ClCompile Include="Source\Replay\ReplayFolderList.cpp" />
     <ClCompile Include="Source\Replay\ReplaySystem.cpp" />
     <ClCompile Include="Source\Result\CelebrationTimeline.cpp" />
     <ClCompile Include="Source\Result\ResultPlayerModel.cpp" />
@@ -413,6 +469,7 @@
     <ClCompile Include="Source\UI\MenuWindow.cpp" />
     <ClCompile Include="Source\UI\MirrorPromptUI.cpp" />
     <ClCompile Include="Source\UI\PauseMenu.cpp" />
+    <ClCompile Include="Source\UI\ReplayIndicatorUI.cpp" />
     <ClCompile Include="Source\UI\ResultUI.cpp" />
     <ClCompile Include="Source\UI\SoundOptionMenu.cpp" />
     <ClCompile Include="Source\UI\StageIntroUI.cpp" />
@@ -460,6 +517,7 @@
     <ClInclude Include="Source\Camera\GameCamera.h" />
     <ClInclude Include="Source\Core\DebugUI.h" />
     <ClInclude Include="Source\Core\Fade.h" />
+    <ClInclude Include="Source\Core\FileDialog.h" />
     <ClInclude Include="Source\Core\IrisWipe.h" />
     <ClInclude Include="Source\Core\Math\MathUtil.h" />
     <ClInclude Include="Source\Core\Math\Rect.h" />
@@ -492,6 +550,7 @@
     <ClInclude Include="Source\Replay\ReplayData.h" />
     <ClInclude Include="Source\Replay\ReplayEditor.h" />
     <ClInclude Include="Source\Replay\ReplayFile.h" />
+    <ClInclude Include="Source\Replay\ReplayFolderList.h" />
     <ClInclude Include="Source\Replay\ReplaySystem.h" />
     <ClInclude Include="Source\Result\CelebrationTimeline.h" />
     <ClInclude Include="Source\Result\ResultParameter.h" />
@@ -610,6 +669,7 @@
     <ClInclude Include="Source\UI\MenuWindow.h" />
     <ClInclude Include="Source\UI\MirrorPromptUI.h" />
     <ClInclude Include="Source\UI\PauseMenu.h" />
+    <ClInclude Include="Source\UI\ReplayIndicatorUI.h" />
     <ClInclude Include="Source\UI\ResultUI.h" />
     <ClInclude Include="Source\UI\SoundOptionMenu.h" />
     <ClInclude Include="Source\UI\StageIntroUI.h" />

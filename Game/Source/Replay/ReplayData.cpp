@@ -206,6 +206,23 @@ namespace app
 		}
 
 
+		ReplaySummary ReplayData::Summarize() const
+		{
+			ReplaySummary summary;
+			summary.stageName = m_stageName;
+			summary.recordedTime = m_recordedTime;
+			summary.totalTime = m_totalTime;
+			summary.isDebugEdited = m_isDebugEdited;
+			for (const ReplayEvent& event : m_events)
+			{
+				summary.deathCount += event.type == ReplayEventType::Death ? 1 : 0;
+				summary.timeUpCount += event.type == ReplayEventType::TimeUp ? 1 : 0;
+				summary.isCleared = summary.isCleared || event.type == ReplayEventType::Clear;
+			}
+			return summary;
+		}
+
+
 		void ReplayData::WriteTo(std::ostream& out) const
 		{
 			// 見出しは名前付き、フレームは1行に1つの配列（名前を毎フレーム書くと、5倍くらいの大きさになるため）
@@ -227,6 +244,24 @@ namespace app
 					<< ", \"time\": " << ToExactText(event.time) << " }";
 			}
 			out << (m_events.empty() ? "],\n" : "\n\t],\n");
+
+			// 時間制限を手で変えたフレーム（1行に1つ。ほとんどの記録では空）
+			out << "\t\"timerChanges\": [";
+			bool isFirstTimerChange = true;
+			for (std::size_t i = 0; i < m_frames.size(); ++i)
+			{
+				const std::optional<timer::TimerManualState>& change = m_frames[i].timerChange;
+				if (!change)
+				{
+					continue;
+				}
+				out << (isFirstTimerChange ? "\n" : ",\n")
+					<< "\t\t{ \"frame\": " << i
+					<< ", \"remaining\": " << ToExactText(change->remaining)
+					<< ", \"paused\": " << (change->isPaused ? "true" : "false") << " }";
+				isFirstTimerChange = false;
+			}
+			out << (isFirstTimerChange ? "],\n" : "\n\t],\n");
 
 			// フレーム（1行に1つ。並びは frameFormat の順）
 			out << "\t\"frameFormat\": [\"deltaTime\", \"moveX\", \"buttons\", \"isTransitioning\"],\n";
@@ -294,6 +329,23 @@ namespace app
 				if (const std::optional<ReplayFrame> frame = ParseFrame(node))
 				{
 					data.AddFrame(*frame);
+				}
+			}
+
+			// 時間制限を手で変えたフレーム（ない記録もある）
+			if (root.contains("timerChanges") && root["timerChanges"].is_array())
+			{
+				for (const Json& node : root["timerChanges"])
+				{
+					const int frame = node.is_object() ? node.value("frame", -1) : -1;
+					if (frame < 0 || frame >= data.GetFrameCount())
+					{
+						continue;
+					}
+					timer::TimerManualState state;
+					state.remaining = node.value("remaining", 0.0f);
+					state.isPaused = node.value("paused", false);
+					data.m_frames[static_cast<std::size_t>(frame)].timerChange = state;
 				}
 			}
 			return data;

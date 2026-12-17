@@ -29,7 +29,9 @@
 #include "Source/Stage/StageRenderer.h"
 #include "Source/Timer/StageTimer.h"
 #include "Source/UI/MirrorPromptUI.h"
+#include "Source/UI/ReplayIndicatorUI.h"
 #include "Source/UI/TimerUI.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -229,6 +231,14 @@ namespace app
 		app::timer::StageTimer m_stageTimer;
 		/** 時間制限の表示 */
 		app::ui::TimerUI m_timerUI;
+		/**
+		 * @brief 前のフレームでゲームを進め終わったときの、時間制限の手で変えられる状態
+		 * @details 次のフレームまでに変わっていたら、デバッグで手で変えたということなので、リプレイに残す。
+		 *          空のとき（記録を始めた最初のフレーム）は、今の状態を必ず残す（再生を始めたときに、時間制限を記録したときと同じにするため）
+		 */
+		std::optional<app::timer::TimerManualState> m_timerStateAfterStep;
+		/** リプレイの再生中に出す「● リプレイ中」 */
+		app::ui::ReplayIndicatorUI m_replayIndicatorUI;
 		/** 反射鏡のインタラクト表示（LB / RB で回転 / B で移動） */
 		app::ui::MirrorPromptUI m_mirrorPromptUI;
 		/** ゴールの門の描画 */

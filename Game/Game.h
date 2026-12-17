@@ -25,7 +25,7 @@ public:
 	 * @details 中身は app::debug::IsDebugUIVisible()（Source/Core/DebugUI.h）。
 	 *          false の間はウィンドウを1つも作らないので、見えないウィンドウを触ってしまうこともない。
 	 *          main.cpp では、これが false のときは ImGui_ImplDX12_RenderDrawData を呼ばない。
-	 *          最初は false。Debug ビルドは F4 で切り替えられる。Release ビルドはずっと false。
+	 *          最初は false。Debug・Release のどちらでも F4 で切り替えられる。
 	 */
 	static bool IsImGuiVisible() { return app::debug::IsDebugUIVisible(); }
 	static void SetImGuiVisible(const bool isVisible) { app::debug::SetDebugUIVisible(isVisible); }

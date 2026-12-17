@@ -35,6 +35,26 @@ namespace app
 
 
 		/**
+		 * @brief 手で変えられる状態（デバッグの Stop Timer・+10s・Time Up・Restart Timer で変わる所）
+		 * @details リプレイで、記録したときに手で変えたのと同じように戻すために使う。
+		 *          ふつうに数えて減る分は、記録した経過時間で同じように減るので、ここには入れなくてよい
+		 */
+		struct TimerManualState
+		{
+			/** 残り時間（秒） */
+			float remaining = 0.0f;
+			/** 手で止めているか */
+			bool isPaused = false;
+
+			bool operator==(const TimerManualState& other) const
+			{
+				return remaining == other.remaining && isPaused == other.isPaused;
+			}
+			bool operator!=(const TimerManualState& other) const { return !(*this == other); }
+		};
+
+
+		/**
 		 * @brief ステージの時間制限
 		 */
 		class StageTimer
@@ -68,6 +88,14 @@ namespace app
 			void AddTime(float seconds);
 			/** 残り時間を直接決める（デバッグ用。0 にするとすぐ時間切れ。時間切れのあとは何もしない） */
 			void SetRemaining(float seconds);
+
+			/** 手で変えられる状態（リプレイの記録用） */
+			TimerManualState GetManualState() const;
+			/**
+			 * @brief 手で変えた状態に戻す（リプレイで、記録したときの変更を同じフレームでかけ直す）
+			 * @details 時間切れの判定は、次の Update でふつうに行う（記録したときと同じ流れになるように）
+			 */
+			void ApplyManualState(const TimerManualState& state);
 
 			/**
 			 * @brief ImGui の調整項目（残り時間の表示・止める/動かす・時間を足す・時間切れにする）

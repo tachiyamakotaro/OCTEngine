@@ -4,8 +4,9 @@
  * @details 「見えないけれど触れる」状態を作らないために、表示と操作をまとめて切り替える。
  *          ・OFF の間は ImGui のウィンドウを1つも作らない（見えないウィンドウをマウスで触ってしまうことがない）
  *          ・OFF の間は F1（エディタ）/ F2（デバッグウィンドウ）/ F5（リスタート）も効かない
- *          ・最初は OFF。Debug ビルドは F4 で ON / OFF できる
- *          ・Release / Preview ビルド（NDEBUG）は ON にできない（F4 も効かない）
+ *          ・最初は OFF。F4 で ON / OFF できる
+ *          ・Debug・Release のどちらでも使える（Debug でしか出ないバグ・Release でしか出ないバグがあるので、
+ *            どちらのビルドでもエディタ・デバッグウィンドウ・リプレイを使って調べられるようにする）
  */
 #pragma once
 
@@ -14,14 +15,10 @@ namespace app
 {
 	namespace debug
 	{
-		/** @brief このビルドでデバッグ用の表示を使えるか（Release / Preview は使えない） */
+		/** @brief このビルドでデバッグ用の表示を使えるか（Debug・Release のどちらでも使える） */
 		inline bool IsDebugUIAvailable()
 		{
-#ifdef NDEBUG
-			return false;
-#else
 			return true;
-#endif
 		}
 
 
@@ -40,7 +37,7 @@ namespace app
 		}
 
 
-		/** @brief デバッグ用の表示と操作を使うか設定する（Release では何もしない） */
+		/** @brief デバッグ用の表示と操作を使うか設定する（IsDebugUIAvailable が false なら何もしない） */
 		inline void SetDebugUIVisible(const bool isVisible)
 		{
 			DebugUIVisibleFlag() = IsDebugUIAvailable() && isVisible;

@@ -60,6 +60,7 @@ namespace app
 		ReplaySystem::ReplaySystem()
 			: m_mode(ReplayMode::Idle)
 			, m_recording()
+			, m_recordingPath()
 			, m_lastRecording()
 			, m_playback()
 			, m_reservedPlayback()
@@ -97,6 +98,7 @@ namespace app
 			// なければ、ふつうに遊ぶ：ここから記録する
 			m_mode = ReplayMode::Recording;
 			m_recording = ReplayData(stageIndex, stageName, GetLocalNow());
+			m_recordingPath.clear();
 		}
 
 
@@ -104,12 +106,14 @@ namespace app
 		{
 			if (m_mode == ReplayMode::Recording && !m_recording.IsEmpty())
 			{
-				if (IS_SAVE_ENABLED)
+				// 出来事があった記録だけ、最後まで書き直す（クリアのあとの演出や、最後に死んでから遊んだ所まで入れる）
+				if (m_recording.HasEvents())
 				{
-					m_file.SaveAsNewFile(m_recording);
+					SaveRecording();
 				}
 				m_lastRecording = std::move(m_recording);
 			}
+			m_recordingPath.clear();
 			// 再生していた記録は「もう一度見る」ために残しておく（m_playback）
 			m_recording = ReplayData();
 			m_mode = ReplayMode::Idle;
@@ -175,6 +179,8 @@ namespace app
 			if (m_mode == ReplayMode::Recording)
 			{
 				m_recording.AddEvent(type);
+				// 死んだ・クリアした所までを、すぐファイルで見られるようにする
+				SaveRecording();
 			}
 		}
 
@@ -211,7 +217,7 @@ namespace app
 		}
 
 
-		bool ReplaySystem::PlayFile(const std::string& path)
+		bool ReplaySystem::PlayFile(const std::filesystem::path& path)
 		{
 			const std::optional<ReplayData> data = m_file.Load(path);
 			if (!data || data->IsEmpty())
@@ -269,6 +275,22 @@ namespace app
 			}
 			// 前に戻る：途中の状態には戻せないので、シーンを作り直して最初から早送りする
 			ReservePlayback(m_playback, target);
+		}
+
+
+		void ReplaySystem::SaveRecording()
+		{
+			if (!IS_SAVE_ENABLED)
+			{
+				return;
+			}
+			if (m_recordingPath.empty())
+			{
+				const std::optional<std::filesystem::path> path = m_file.SaveAsNewFile(m_recording);
+				m_recordingPath = path.value_or(std::filesystem::path());
+				return;
+			}
+			m_file.Overwrite(m_recordingPath, m_recording);
 		}
 
 

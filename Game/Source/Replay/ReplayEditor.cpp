@@ -6,8 +6,11 @@
 #include "ReplayEditor.h"
 
 #include "imgui.h"
+#include "Source/Core/FileDialog.h"
 #include "Source/Replay/ReplaySystem.h"
+#include <algorithm>
 #include <cstdio>
+#include <ctime>
 
 
 namespace
@@ -16,10 +19,18 @@ namespace
 	const ImVec4 WARNING_COLOR(1.0f, 0.6f, 0.3f, 1.0f);
 	/** 再生中の印の色 */
 	const ImVec4 REPLAY_COLOR(0.4f, 0.9f, 1.0f, 1.0f);
+	/** 一覧を開いている間、フォルダを見直す間隔（秒）。ほかのビルドで遊んだリプレイが、閉じなくても出てくるように */
+	constexpr double AUTO_REFRESH_INTERVAL = 2.0;
+	/** ファイルの一覧の表の高さ（行の数） */
+	constexpr float FILE_TABLE_ROWS = 10.0f;
 	/** 選べる再生の速さ */
 	constexpr int SPEEDS[] = { 1, 2, 4, 8 };
-	/** 画面の上の「REPLAY」の表示の、上からの位置（ピクセル） */
-	constexpr float OVERLAY_TOP = 80.0f;
+	/**
+	 * @brief 「REPLAY」の表示の位置（画面の左上からの割合。1920x1080 のときの左 40・上 130 ピクセル）
+	 * @details 画面の左上の「● リプレイ中」（ReplayIndicatorUI）のすぐ下に出す（真ん中の上は時間制限の表示とかぶるため）
+	 */
+	constexpr float OVERLAY_LEFT_RATE = 40.0f / 1920.0f;
+	constexpr float OVERLAY_TOP_RATE = 130.0f / 1080.0f;
 	/** 「REPLAY」の表示の背景の余白（ピクセル） */
 	constexpr float OVERLAY_PADDING = 6.0f;
 
@@ -38,6 +49,17 @@ namespace
 	std::string MakeEventLabel(const app::replay::ReplayEvent& event, const int index)
 	{
 		return std::string(app::replay::ToEventName(event.type)) + "  " + FormatTime(event.time) + "##event" + std::to_string(index);
+	}
+
+	/** 出来事の数 */
+	int CountEvents(const app::replay::ReplayData& data, const app::replay::ReplayEventType type)
+	{
+		int count = 0;
+		for (const app::replay::ReplayEvent& event : data.GetEvents())
+		{
+			count += event.type == type ? 1 : 0;
+		}
+		return count;
 	}
 
 	/** デバッグの操作をしたときの注意 */
@@ -90,11 +112,11 @@ namespace app
 				FormatTime(replay.GetPlayback().GetTotalTime()).c_str(),
 				state);
 
-			// 画面の上の真ん中に、黒い背景を敷いて出す
+			// 画面の左上（「● リプレイ中」の下）に、黒い背景を敷いて出す
 			ImDrawList* drawList = ImGui::GetForegroundDrawList();
 			const ImVec2 textSize = ImGui::CalcTextSize(text);
 			const ImVec2 displaySize = ImGui::GetIO().DisplaySize;
-			const ImVec2 position((displaySize.x - textSize.x) * 0.5f, OVERLAY_TOP);
+			const ImVec2 position(displaySize.x * OVERLAY_LEFT_RATE, displaySize.y * OVERLAY_TOP_RATE);
 			drawList->AddRectFilled(
 				ImVec2(position.x - OVERLAY_PADDING, position.y - OVERLAY_PADDING),
 				ImVec2(position.x + textSize.x + OVERLAY_PADDING, position.y + textSize.y + OVERLAY_PADDING),
@@ -110,6 +132,10 @@ namespace app
 				recording.GetStageName().c_str(),
 				FormatTime(recording.GetTotalTime()).c_str(),
 				recording.GetFrameCount());
+			ImGui::Text("Deaths: %d  Time ups: %d  %s",
+				CountEvents(recording, ReplayEventType::Death),
+				CountEvents(recording, ReplayEventType::TimeUp),
+				recording.IsCleared() ? "Cleared" : "");
 			DrawDebugEditedWarning(recording);
 
 			// 今のステージ（ここまで）
@@ -119,7 +145,7 @@ namespace app
 				replay.PlayCurrentRecording();
 			}
 			ImGui::EndDisabled();
-			ImGui::SetItemTooltip("Replay from the stage start to now. (The current play is saved to a file and ends.)");
+			ImGui::SetItemTooltip("Replay this stage from the start to now. The current play ends here.\n(It is saved to a file only if you died, timed out or cleared.)");
 
 			// 前のステージ（クリアして次へ進んだときなど）
 			const ReplayData& last = replay.GetLastRecording();
@@ -207,45 +233,306 @@ namespace app
 			{
 				return;
 			}
-			if (!m_isFileListLoaded || ImGui::Button("Refresh"))
+			const ReplayFile& file = replay.GetFile();
+			// 最初に開いたときに、覚えておいたフォルダとファイルの一覧を読む
+			if (!m_isFileListLoaded)
 			{
-				m_files = replay.GetFile().ListFiles();
-				m_selectedFile = 0;
+				m_folders.Load();
+				RefreshEntries(file);
 				m_isFileListLoaded = true;
+				m_lastRefreshTime = ImGui::GetTime();
+			}
+			// 開いている間は、少しごとにフォルダを見直す（ほかのビルドで遊んで増えたリプレイも、ゲームを閉じずに出る）
+			// 読んだファイルの中身は覚えているので、増えた・変わったファイルだけ読む
+			if (ImGui::GetTime() - m_lastRefreshTime >= AUTO_REFRESH_INTERVAL)
+			{
+				RefreshEntries(file);
+				m_lastRefreshTime = ImGui::GetTime();
 			}
 
-			if (m_files.empty())
-			{
-				ImGui::TextUnformatted("No files in Replay/");
-			}
-			else
-			{
-				if (m_selectedFile >= static_cast<int>(m_files.size()))
-				{
-					m_selectedFile = 0;
-				}
-				if (ImGui::BeginCombo("File", m_files[static_cast<std::size_t>(m_selectedFile)].c_str()))
-				{
-					for (int i = 0; i < static_cast<int>(m_files.size()); ++i)
-					{
-						if (ImGui::Selectable(m_files[static_cast<std::size_t>(i)].c_str(), i == m_selectedFile))
-						{
-							m_selectedFile = i;
-						}
-					}
-					ImGui::EndCombo();
-				}
-				if (ImGui::Button("Play File"))
-				{
-					const bool isLoaded = replay.PlayFile(m_files[static_cast<std::size_t>(m_selectedFile)]);
-					m_message = isLoaded ? "" : "Could not read the file.";
-				}
-			}
+			DrawFolders(file);
+			ImGui::Separator();
+			DrawFileTable(replay);
+
 			if (!m_message.empty())
 			{
 				ImGui::TextColored(WARNING_COLOR, "%s", m_message.c_str());
 			}
 			ImGui::TreePop();
+		}
+
+
+		void ReplayEditor::DrawFolders(const ReplayFile& file)
+		{
+			ImGui::TextUnformatted("Folders (all builds on this PC save to folder 0)");
+			const std::vector<std::filesystem::path>& folders = m_folders.GetFolders();
+			int removeIndex = -1;
+			for (int i = 0; i < static_cast<int>(folders.size()); ++i)
+			{
+				const std::filesystem::path& folder = folders[static_cast<std::size_t>(i)];
+				std::error_code error;
+				const bool exists = std::filesystem::is_directory(folder, error);
+				// 場所はフルパスで出す（どのフォルダか分かるように）
+				const std::string label = std::to_string(i) + ": " + std::filesystem::absolute(folder, error).u8string();
+				ImGui::PushID(i);
+				// エクスプローラーで開く（ほかの PC のリプレイをここに入れれば、一覧に出る）
+				ImGui::BeginDisabled(!exists);
+				if (ImGui::SmallButton("Open"))
+				{
+					core::OpenInExplorer(folder);
+				}
+				ImGui::EndDisabled();
+				ImGui::SameLine();
+				if (m_folders.CanRemove(i))
+				{
+					if (ImGui::SmallButton("Remove"))
+					{
+						removeIndex = i;
+					}
+				}
+				else
+				{
+					ImGui::TextDisabled(i == 0 ? "(save)" : "(old)");
+				}
+				ImGui::SameLine();
+				if (exists)
+				{
+					ImGui::TextUnformatted(label.c_str());
+				}
+				else
+				{
+					ImGui::TextColored(WARNING_COLOR, "%s  (not found)", label.c_str());
+				}
+				ImGui::PopID();
+			}
+			if (removeIndex >= 0)
+			{
+				m_folders.Remove(removeIndex);
+				RefreshEntries(file);
+			}
+
+			// ほかの PC のリプレイのフォルダを足す（ふつうは「Open」で 0 番のフォルダにファイルを入れればよいので、使わなくてもよい）
+			// フォルダの場所を書いて足す（エクスプローラーのアドレス欄をコピーして、Ctrl+V で貼れる）
+			ImGui::SetNextItemWidth(-120.0f);
+			ImGui::InputTextWithHint("##folder", "Paste a folder path (e.g. C:/Game/Replay)", m_folderInput.data(), m_folderInput.size());
+			ImGui::SameLine();
+			if (ImGui::Button("Add Folder"))
+			{
+				const std::filesystem::path folder = std::filesystem::u8path(std::string(m_folderInput.data()));
+				std::error_code error;
+				if (!std::filesystem::is_directory(folder, error))
+				{
+					m_message = "Folder not found.";
+				}
+				else
+				{
+					m_message = m_folders.Add(folder) ? "" : "The folder is already in the list.";
+					m_folderInput.fill('\0');
+					RefreshEntries(file);
+				}
+			}
+
+			// ファイルを選んで、そのフォルダを足す（フォルダの中の全部のリプレイが一覧に出る）
+			if (ImGui::Button("Open File..."))
+			{
+				core::OpenFileRequest request;
+				request.title = L"リプレイのファイルを選ぶ（そのフォルダが一覧に入ります）";
+				request.filterName = L"リプレイ (*.json)";
+				request.filterPattern = L"*.json";
+				request.initialFolder = folders.back();
+				if (const std::optional<std::filesystem::path> path = core::ShowOpenFileDialog(request))
+				{
+					m_folders.Add(path->parent_path());
+					RefreshEntries(file);
+					// 選んだファイルを、一覧でも選んだ状態にする
+					m_selectedEntry = -1;
+					for (int i = 0; i < static_cast<int>(m_entries.size()); ++i)
+					{
+						std::error_code error;
+						if (std::filesystem::equivalent(m_entries[static_cast<std::size_t>(i)].path, *path, error))
+						{
+							m_selectedEntry = i;
+						}
+					}
+					m_stageFilter.clear();
+					m_message = m_selectedEntry >= 0 ? "" : "The file is not a replay.";
+				}
+			}
+			ImGui::SetItemTooltip("Choose a replay file. Its folder is added to the list and remembered.");
+		}
+
+
+		void ReplayEditor::DrawFileTable(ReplaySystem& replay)
+		{
+			if (ImGui::Button("Refresh"))
+			{
+				RefreshEntries(replay.GetFile());
+			}
+			ImGui::SameLine();
+
+			// ステージで絞る
+			ImGui::SetNextItemWidth(160.0f);
+			if (ImGui::BeginCombo("Stage", m_stageFilter.empty() ? "All" : m_stageFilter.c_str()))
+			{
+				if (ImGui::Selectable("All", m_stageFilter.empty()))
+				{
+					m_stageFilter.clear();
+				}
+				std::vector<std::string> stageNames;
+				for (const FileEntry& entry : m_entries)
+				{
+					if (std::find(stageNames.begin(), stageNames.end(), entry.summary.stageName) == stageNames.end())
+					{
+						stageNames.push_back(entry.summary.stageName);
+					}
+				}
+				std::sort(stageNames.begin(), stageNames.end());
+				for (const std::string& name : stageNames)
+				{
+					if (ImGui::Selectable(name.c_str(), m_stageFilter == name))
+					{
+						m_stageFilter = name;
+					}
+				}
+				ImGui::EndCombo();
+			}
+			ImGui::SameLine();
+			ImGui::Text("%d files", static_cast<int>(m_entries.size()));
+
+			if (m_entries.empty())
+			{
+				ImGui::TextUnformatted("No replay files in the folders.");
+				return;
+			}
+
+			// 一覧の表（ダブルクリックで再生）
+			constexpr ImGuiTableFlags TABLE_FLAGS = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg
+				| ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
+			const ImVec2 tableSize(0.0f, ImGui::GetTextLineHeightWithSpacing() * FILE_TABLE_ROWS);
+			int playIndex = -1;
+			if (ImGui::BeginTable("ReplayFileTable", 7, TABLE_FLAGS, tableSize))
+			{
+				ImGui::TableSetupScrollFreeze(0, 1);
+				ImGui::TableSetupColumn("Date");
+				ImGui::TableSetupColumn("Stage");
+				ImGui::TableSetupColumn("Time");
+				ImGui::TableSetupColumn("Deaths");
+				ImGui::TableSetupColumn("TimeUp");
+				ImGui::TableSetupColumn("Result");
+				ImGui::TableSetupColumn("Folder: File", ImGuiTableColumnFlags_WidthStretch);
+				ImGui::TableHeadersRow();
+
+				for (int i = 0; i < static_cast<int>(m_entries.size()); ++i)
+				{
+					const FileEntry& entry = m_entries[static_cast<std::size_t>(i)];
+					if (!m_stageFilter.empty() && entry.summary.stageName != m_stageFilter)
+					{
+						continue;
+					}
+					ImGui::PushID(i);
+					ImGui::TableNextRow();
+					ImGui::TableNextColumn();
+					char dateText[32] = {};
+					std::strftime(dateText, sizeof(dateText), "%m/%d %H:%M:%S", &entry.summary.recordedTime);
+					if (ImGui::Selectable(dateText, i == m_selectedEntry, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowDoubleClick))
+					{
+						m_selectedEntry = i;
+						if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+						{
+							playIndex = i;
+						}
+					}
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(entry.summary.stageName.c_str());
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(FormatTime(entry.summary.totalTime).c_str());
+					ImGui::TableNextColumn();
+					ImGui::Text("%d", entry.summary.deathCount);
+					ImGui::TableNextColumn();
+					ImGui::Text("%d", entry.summary.timeUpCount);
+					ImGui::TableNextColumn();
+					ImGui::TextUnformatted(entry.summary.isCleared ? "Clear" : "-");
+					if (entry.summary.isDebugEdited)
+					{
+						ImGui::SameLine();
+						ImGui::TextColored(WARNING_COLOR, "(debug)");
+					}
+					ImGui::TableNextColumn();
+					// どのフォルダか（上のフォルダの一覧の番号）と、ファイルの名前
+					const std::string place = std::to_string(entry.folderIndex) + ": " + entry.path.filename().u8string();
+					ImGui::TextUnformatted(place.c_str());
+					ImGui::PopID();
+				}
+				ImGui::EndTable();
+			}
+			// 表を描き終わってから再生する（再生を頼むと、次のフレームでシーンが作り直される）
+			if (playIndex >= 0)
+			{
+				PlaySelected(replay);
+			}
+
+			ImGui::BeginDisabled(m_selectedEntry < 0);
+			if (ImGui::Button("Play Selected"))
+			{
+				PlaySelected(replay);
+			}
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			ImGui::TextDisabled("(or double-click a row)");
+		}
+
+
+		void ReplayEditor::RefreshEntries(const ReplayFile& file)
+		{
+			// 選んでいたファイルは、読み直したあとも選んだままにする
+			const std::filesystem::path selectedPath = (m_selectedEntry >= 0 && m_selectedEntry < static_cast<int>(m_entries.size()))
+				? m_entries[static_cast<std::size_t>(m_selectedEntry)].path
+				: std::filesystem::path();
+
+			m_entries.clear();
+			const std::vector<std::filesystem::path>& folders = m_folders.GetFolders();
+			for (int folderIndex = 0; folderIndex < static_cast<int>(folders.size()); ++folderIndex)
+			{
+				for (const std::filesystem::path& path : file.ListFiles(folders[static_cast<std::size_t>(folderIndex)]))
+				{
+					// リプレイでない JSON は出さない
+					if (const std::optional<ReplaySummary> summary = file.LoadSummary(path))
+					{
+						FileEntry entry;
+						entry.path = path;
+						entry.summary = *summary;
+						entry.folderIndex = folderIndex;
+						m_entries.push_back(entry);
+					}
+				}
+			}
+			// 遊び始めた日時の新しい順
+			std::sort(m_entries.begin(), m_entries.end(), [](const FileEntry& a, const FileEntry& b)
+				{
+					std::tm timeA = a.summary.recordedTime;
+					std::tm timeB = b.summary.recordedTime;
+					return std::mktime(&timeA) > std::mktime(&timeB);
+				});
+
+			m_selectedEntry = -1;
+			for (int i = 0; i < static_cast<int>(m_entries.size()); ++i)
+			{
+				if (!selectedPath.empty() && m_entries[static_cast<std::size_t>(i)].path == selectedPath)
+				{
+					m_selectedEntry = i;
+				}
+			}
+		}
+
+
+		void ReplayEditor::PlaySelected(ReplaySystem& replay)
+		{
+			if (m_selectedEntry < 0 || m_selectedEntry >= static_cast<int>(m_entries.size()))
+			{
+				return;
+			}
+			const bool isLoaded = replay.PlayFile(m_entries[static_cast<std::size_t>(m_selectedEntry)].path);
+			m_message = isLoaded ? "" : "Could not read the file.";
 		}
 	}
 }

@@ -46,7 +46,7 @@ bool Game::Start()
 
 void Game::Update()
 {
-	// F4：デバッグ用の表示と操作（ImGui・F1/F2/F5）を ON / OFF する。Release では効かない。文字入力中は無視する
+	// F4：デバッグ用の表示と操作（ImGui・F1/F2/F5）を ON / OFF する。Debug・Release のどちらでも効く。文字入力中は無視する
 	if (app::debug::IsDebugUIAvailable() && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F4, false))
 	{
 		app::debug::SetDebugUIVisible(!app::debug::IsDebugUIVisible());

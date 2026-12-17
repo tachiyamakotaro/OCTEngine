@@ -90,6 +90,22 @@ namespace app
 		}
 
 
+		TimerManualState StageTimer::GetManualState() const
+		{
+			TimerManualState state;
+			state.remaining = m_remaining;
+			state.isPaused = m_isPaused;
+			return state;
+		}
+
+
+		void StageTimer::ApplyManualState(const TimerManualState& state)
+		{
+			m_remaining = state.remaining;
+			m_isPaused = state.isPaused;
+		}
+
+
 		float StageTimer::GetRemainingRate() const
 		{
 			if (!IsEnabled())

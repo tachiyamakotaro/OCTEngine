@@ -3,7 +3,10 @@
  * @brief リプレイの記録と再生（ステージの最初から、記録した入力と経過時間でもう一度動かす）
  * @details 流れ
  *          ・ふつうに遊ぶとき（記録）
- *              DebugScene::Start で BeginStage → 毎フレーム NextFrame(今の入力) で記録 → シーンが消えるとき EndStage でファイルに書き出す
+ *              DebugScene::Start で BeginStage → 毎フレーム NextFrame(今の入力) で記録
+ *              → 死亡・時間切れ・クリアのたびに RecordEvent でファイルに書き出す（同じ記録は同じファイルに書き直す）
+ *              → シーンが消えるとき EndStage で最後まで書き直す
+ *              出来事が1回もない記録（ステージに入ってすぐリプレイを見た・何もせずタイトルへ戻った など）はファイルにしない
  *          ・リプレイを見るとき（再生）
  *              ReplayEditor のボタン → PlayCurrentRecording など（ここで再生する記録を予約し、シーンの作り直しを頼む）
  *              → DebugScene がシーンを作り直す（RequestScene が IsRestartRequested を見る）
@@ -52,7 +55,7 @@ namespace app
 			 * @param stageName ステージの名前（表の name）
 			 */
 			void BeginStage(int stageIndex, const std::string& stageName);
-			/** ステージを終えた（記録していたら、ファイルに書き出して「前のステージの記録」として残す） */
+			/** ステージを終えた（記録していたら「前のステージの記録」として残す。出来事があればファイルも最後まで書き直す） */
 			void EndStage();
 			/** このフレームにゲームを何回進めるか（記録中は 1。再生中は早送りで増え、一時停止・終わったら 0） */
 			int GetStepCount() const;
@@ -62,7 +65,7 @@ namespace app
 			 * @return 記録中は liveFrame、再生中は記録したフレーム
 			 */
 			ReplayFrame NextFrame(const ReplayFrame& liveFrame);
-			/** 出来事（死亡・時間切れ・クリア）が起きた（記録中だけ残す） */
+			/** 出来事（死亡・時間切れ・クリア）が起きた（記録中だけ残して、ここまでをファイルに書き出す） */
 			void RecordEvent(ReplayEventType type);
 			/** デバッグの操作をした（記録中だけ。リプレイがずれるかもしれない印を付ける） */
 			void MarkDebugEdited();
@@ -80,7 +83,7 @@ namespace app
 			 * @brief ファイルの記録を再生する
 			 * @return 読めたら true
 			 */
-			bool PlayFile(const std::string& path);
+			bool PlayFile(const std::filesystem::path& path);
 			/** 再生をやめて、ふつうに遊ぶ（ステージの最初から） */
 			void StopPlayback();
 			/** 再生の速さ（1 / 2 / 4 / 8 倍） */
@@ -152,6 +155,8 @@ namespace app
 			 * @param jumpFrame 始まったらすぐ早送りで飛ぶフレーム（-1 なら飛ばない）
 			 */
 			void ReservePlayback(const ReplayData& data, int jumpFrame);
+			/** 記録中の記録をファイルに書く（はじめは新しいファイル、2回目からは同じファイルを書き直す） */
+			void SaveRecording();
 
 
 		private:
@@ -159,6 +164,8 @@ namespace app
 			ReplayMode m_mode;
 			/** 記録中の記録 */
 			ReplayData m_recording;
+			/** 記録中の記録を書いたファイル（まだ書いていなければ空） */
+			std::filesystem::path m_recordingPath;
 			/** 前のステージの記録 */
 			ReplayData m_lastRecording;
 			/** 再生中の記録 */
